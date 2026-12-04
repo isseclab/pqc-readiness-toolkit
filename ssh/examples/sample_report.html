@@ -40,14 +40,17 @@
   .chip { display:inline-block; font:11px ui-monospace,Menlo,Consolas,monospace; padding:1px 6px; margin:1px 0;
            border:1px solid var(--line); border-radius:4px; background:#fff; }
   .chip.pq { border-color:var(--ready); color:var(--ready); font-weight:600; }
-  .chip.weak { border-color:var(--notready); color:var(--notready); }
+  .chip.high { border-color:var(--notready); color:var(--notready); }
+  .chip.low { border-color:var(--partial); color:var(--partial); border-style:dashed; }
+  .sev { display:inline-block; font-size:12px; font-weight:600; padding:0 6px; border-radius:4px; }
+  .sev.high { color:var(--notready); background:#fbeaea; } .sev.low { color:var(--partial); background:#fdf3e3; }
   .legend { color:var(--muted); font-size:12px; margin-top:16px; }
   @media print { tr.detail { display:table-row; } .tools { display:none; } }
 </style></head>
 <body><div class="wrap">
   <h1>SSH Post-Quantum Readiness Report</h1>
-  <div class="sub">Generated 2026-12-04 10:58 UTC · 5 target(s) · scan took 0.0s ·
-    ssh_pqc_scan 1.0</div>
+  <div class="sub">Generated 2026-12-04 11:10 UTC · 5 target(s) · scan took 0.0s ·
+    ssh_pqc_scan 1.1</div>
 
   <div class="tiles">
     <div class="tile" data-f="all"><div class="n">33%</div><div class="l">of reachable hosts PQ ready</div></div>
@@ -66,27 +69,27 @@
   </div>
   <table id="t">
     <thead><tr><th data-k="0">Status</th><th data-k="1">Host</th><th data-k="2">SSH software</th>
-      <th data-k="3">PQ key exchange offered</th><th data-k="4">Other hygiene</th></tr></thead>
+      <th data-k="3">PQ key exchange offered</th><th data-k="4">Legacy algorithms</th></tr></thead>
     <tbody>
         <tr class="row" data-status="not_ready" data-search="127.0.0.1 127.0.0.1 openssh_9.6p1 ubuntu-3ubuntu13.20 not ready" onclick="toggle(0)">
           <td><span class="badge not_ready">Not ready</span></td>
           <td class="host">127.0.0.1<span class="muted">:2222</span></td>
           <td>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</td>
           <td class="mono">—</td>
-          <td>4 legacy</td>
+          <td data-sort="2003"><span class="sev high">2 high</span> <span class="sev low">3 low</span></td>
         </tr>
         <tr class="detail" id="d0" data-status="not_ready" data-search="127.0.0.1 127.0.0.1 openssh_9.6p1 ubuntu-3ubuntu13.20 not ready"><td colspan="5">
           <div class="cols">
-            <div><h4>Findings</h4><ul><li>No post-quantum key exchange offered. Sessions can be recorded now and decrypted later.</li><li>Legacy key exchange still enabled: diffie-hellman-group14-sha1.</li><li>Legacy host key types still enabled: ssh-rsa.</li><li>Legacy ciphers still enabled: aes128-cbc.</li><li>Legacy MACs still enabled: hmac-sha1.</li></ul>
-                 <h4>Recommended actions</h4><ul><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 supports sntrup761x25519-sha512 but it isn&#x27;t offered: check for a KexAlgorithms override in sshd_config (and files in sshd_config.d).</li><li>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.</li><li>Remove the legacy algorithms listed above unless an old client still needs them.</li></ul></div>
+            <div><h4>Findings</h4><ul><li>No post-quantum key exchange offered. Sessions can be recorded now and decrypted later.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>Low: ssh-rsa – RSA signatures with SHA-1 (disabled by default since OpenSSH 8.8).</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li></ul>
+                 <h4>Recommended actions</h4><ul><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 supports sntrup761x25519-sha512 but it isn&#x27;t offered: check for a KexAlgorithms override in sshd_config (and files in sshd_config.d).</li><li>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.</li><li>Remove the high-severity algorithms unless a specific old client still needs them.</li><li>Optional hardening: drop the low-severity algorithms (most are still in OpenSSH&#x27;s defaults) once you&#x27;ve confirmed no clients depend on them.</li></ul></div>
             <div>
             <dl>
               <dt>Banner</dt><dd><code>SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</code></dd>
               <dt>Resolved IP</dt><dd>127.0.0.1</dd>
-              <dt>Key exchange</dt><dd><span class="chip">curve25519-sha256</span> <span class="chip weak">diffie-hellman-group14-sha1</span> <span class="chip">ext-info-s</span> <span class="chip">kex-strict-s-v00@openssh.com</span></dd>
-              <dt>Host keys</dt><dd><span class="chip weak">ssh-rsa</span> <span class="chip">ssh-ed25519</span></dd>
-              <dt>Ciphers</dt><dd><span class="chip weak">aes128-cbc</span> <span class="chip">aes256-ctr</span></dd>
-              <dt>MACs</dt><dd><span class="chip weak">hmac-sha1</span> <span class="chip">hmac-sha2-256</span></dd>
+              <dt>Key exchange</dt><dd><span class="chip">curve25519-sha256</span> <span class="chip high" title="high: SHA-1 exchange hash">diffie-hellman-group14-sha1</span> <span class="chip">ext-info-s</span> <span class="chip">kex-strict-s-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip low" title="low: RSA signatures with SHA-1 (disabled by default since OpenSSH 8.8)">ssh-rsa</span> <span class="chip">ssh-ed25519</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes128-cbc</span> <span class="chip">aes256-ctr</span></dd>
+              <dt>MACs</dt><dd><span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span> <span class="chip">hmac-sha2-256</span> <span class="chip low" title="low: 64-bit tag">umac-64@openssh.com</span></dd>
             </dl></div>
           </div>
         </td></tr>
@@ -95,12 +98,12 @@
           <td class="host">localhost<span class="muted">:22</span></td>
           <td>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</td>
           <td class="mono">sntrup761x25519-sha512@openssh.com</td>
-          <td>2 legacy</td>
+          <td data-sort="4"><span class="sev low">4 low</span></td>
         </tr>
         <tr class="detail" id="d1" data-status="partial" data-search="localhost 127.0.0.1 openssh_9.6p1 ubuntu-3ubuntu13.20 partial"><td colspan="5">
           <div class="cols">
-            <div><h4>Findings</h4><ul><li>Offers PQ hybrid key exchange, but only sntrup761 (sntrup761x25519-sha512@openssh.com), not the NIST-standardised ML-KEM.</li><li>Legacy MACs still enabled: hmac-sha1-etm@openssh.com, hmac-sha1.</li></ul>
-                 <h4>Recommended actions</h4><ul><li>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.</li><li>Remove the legacy algorithms listed above unless an old client still needs them.</li></ul></div>
+            <div><h4>Findings</h4><ul><li>Offers PQ hybrid key exchange, but only sntrup761 (sntrup761x25519-sha512@openssh.com), not the NIST-standardised ML-KEM.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul>
+                 <h4>Recommended actions</h4><ul><li>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.</li><li>Optional hardening: drop the low-severity algorithms (most are still in OpenSSH&#x27;s defaults) once you&#x27;ve confirmed no clients depend on them.</li></ul></div>
             <div>
             <dl>
               <dt>Banner</dt><dd><code>SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</code></dd>
@@ -108,7 +111,7 @@
               <dt>Key exchange</dt><dd><span class="chip pq">sntrup761x25519-sha512@openssh.com</span> <span class="chip">curve25519-sha256</span> <span class="chip">curve25519-sha256@libssh.org</span> <span class="chip">ecdh-sha2-nistp256</span> <span class="chip">ecdh-sha2-nistp384</span> <span class="chip">ecdh-sha2-nistp521</span> <span class="chip">diffie-hellman-group-exchange-sha256</span> <span class="chip">diffie-hellman-group16-sha512</span> <span class="chip">diffie-hellman-group18-sha512</span> <span class="chip">diffie-hellman-group14-sha256</span> <span class="chip">ext-info-s</span> <span class="chip">kex-strict-s-v00@openssh.com</span></dd>
               <dt>Host keys</dt><dd><span class="chip">rsa-sha2-512</span> <span class="chip">rsa-sha2-256</span> <span class="chip">ecdsa-sha2-nistp256</span> <span class="chip">ssh-ed25519</span></dd>
               <dt>Ciphers</dt><dd><span class="chip">chacha20-poly1305@openssh.com</span> <span class="chip">aes128-ctr</span> <span class="chip">aes192-ctr</span> <span class="chip">aes256-ctr</span> <span class="chip">aes128-gcm@openssh.com</span> <span class="chip">aes256-gcm@openssh.com</span></dd>
-              <dt>MACs</dt><dd><span class="chip">umac-64-etm@openssh.com</span> <span class="chip">umac-128-etm@openssh.com</span> <span class="chip">hmac-sha2-256-etm@openssh.com</span> <span class="chip">hmac-sha2-512-etm@openssh.com</span> <span class="chip weak">hmac-sha1-etm@openssh.com</span> <span class="chip">umac-64@openssh.com</span> <span class="chip">umac-128@openssh.com</span> <span class="chip">hmac-sha2-256</span> <span class="chip">hmac-sha2-512</span> <span class="chip weak">hmac-sha1</span></dd>
+              <dt>MACs</dt><dd><span class="chip low" title="low: 64-bit tag">umac-64-etm@openssh.com</span> <span class="chip">umac-128-etm@openssh.com</span> <span class="chip">hmac-sha2-256-etm@openssh.com</span> <span class="chip">hmac-sha2-512-etm@openssh.com</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1-etm@openssh.com</span> <span class="chip low" title="low: 64-bit tag">umac-64@openssh.com</span> <span class="chip">umac-128@openssh.com</span> <span class="chip">hmac-sha2-256</span> <span class="chip">hmac-sha2-512</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span></dd>
             </dl></div>
           </div>
         </td></tr>
@@ -117,7 +120,7 @@
           <td class="host">127.0.0.1<span class="muted">:2999</span></td>
           <td>connection refused</td>
           <td class="mono">—</td>
-          <td>—</td>
+          <td data-sort="0">—</td>
         </tr>
         <tr class="detail" id="d2" data-status="error" data-search="127.0.0.1   unreachable"><td colspan="5">
           <div class="cols">
@@ -131,7 +134,7 @@
           <td class="host">no-such-host.invalid<span class="muted">:22</span></td>
           <td>DNS lookup failed: Name or service not known</td>
           <td class="mono">—</td>
-          <td>—</td>
+          <td data-sort="0">—</td>
         </tr>
         <tr class="detail" id="d3" data-status="error" data-search="no-such-host.invalid   unreachable"><td colspan="5">
           <div class="cols">
@@ -145,7 +148,7 @@
           <td class="host">127.0.0.1<span class="muted">:2200</span></td>
           <td>OpenSSH_10.0</td>
           <td class="mono">mlkem768x25519-sha256, sntrup761x25519-sha512</td>
-          <td>clean</td>
+          <td data-sort="0"><span class="muted">clean</span></td>
         </tr>
         <tr class="detail" id="d4" data-status="ready" data-search="127.0.0.1 127.0.0.1 openssh_10.0 pq ready"><td colspan="5">
           <div class="cols">
@@ -167,6 +170,9 @@
     <b>PQ ready</b>: the server offers an ML-KEM hybrid (mlkem768x25519-sha256 etc.).
     <b>Partial</b>: it offers only the older sntrup761x25519 hybrid. That is still quantum-resistant, but it isn't the NIST standard.
     <b>Not ready</b>: classical key exchange only.
+    <b>Legacy algorithms</b> are rated <span class="sev high">high</span> (broken or practically weak: remove) or
+    <span class="sev low">low</span> (sound today but below best practice, often still in OpenSSH defaults: remove when convenient).
+    Hover over a highlighted algorithm to see why it's flagged.
     This report covers key exchange only. SSH host and user keys (Ed25519, RSA, ECDSA) have no standardised PQ replacement yet.
     A session only uses PQ key exchange when the <i>client</i> supports it too. The client's preference order decides which algorithm is used.
     Click a row for details.
@@ -196,7 +202,9 @@
     dir[k] = !dir[k];
     const pairs = [...tb.querySelectorAll("tr.row")].map(r => [r, r.nextElementSibling]);
     pairs.sort((a, b) => {
-      const x = a[0].children[k].innerText.toLowerCase(), y = b[0].children[k].innerText.toLowerCase();
+      const ca = a[0].children[k], cb = b[0].children[k];
+      const x = ca.dataset.sort !== undefined ? +ca.dataset.sort : ca.innerText.toLowerCase();
+      const y = cb.dataset.sort !== undefined ? +cb.dataset.sort : cb.innerText.toLowerCase();
       return (x < y ? -1 : x > y ? 1 : 0) * (dir[k] ? 1 : -1);
     });
     pairs.forEach(([r, d]) => { tb.appendChild(r); tb.appendChild(d); });

@@ -36,7 +36,7 @@ import struct
 import sys
 import time
 
-VERSION = "1.0"
+VERSION = "1.1"
 
 # ---------------------------------------------------------------- algorithms
 PQ_MLKEM = {
@@ -48,15 +48,28 @@ PQ_OTHER = {
     "sntrup761x25519-sha512",
     "sntrup761x25519-sha512@openssh.com",
 }
-WEAK_KEX = {
-    "diffie-hellman-group1-sha1",
-    "diffie-hellman-group14-sha1",
-    "diffie-hellman-group-exchange-sha1",
-    "rsa1024-sha1",
-}
-WEAK_HOSTKEY = {"ssh-dss", "ssh-rsa"}  # ssh-rsa = RSA with SHA-1 signatures
-WEAK_CIPHER_PATTERNS = (r"-cbc$", r"^arcfour", r"^3des", r"^blowfish", r"^cast128", r"^des", r"^none$")
-WEAK_MAC_PATTERNS = (r"md5", r"-96", r"^hmac-sha1(-etm@openssh\.com)?$", r"^none$")
+# Legacy algorithm rules: (category, regex, severity, reason).
+#   high - known practical weakness or broken primitive; remove.
+#   low  - not practically exploitable today, but below current best practice;
+#          remove when convenient (often still in OpenSSH defaults).
+LEGACY_RULES = [
+    ("kex", r"^diffie-hellman-group1-sha1$", "high", "1024-bit DH group with SHA-1"),
+    ("kex", r"^diffie-hellman-group-exchange-sha1$", "high", "SHA-1 and possibly weak negotiated groups"),
+    ("kex", r"^rsa1024-sha1$", "high", "1024-bit RSA with SHA-1"),
+    ("kex", r"^diffie-hellman-group14-sha1$", "high", "SHA-1 exchange hash"),
+    ("hostkey", r"^ssh-dss$", "high", "DSA: 1024-bit, removed from OpenSSH"),
+    ("hostkey", r"^ssh-rsa$", "low", "RSA signatures with SHA-1 (disabled by default since OpenSSH 8.8)"),
+    ("ciphers", r"^none$", "high", "no encryption"),
+    ("ciphers", r"^(arcfour|rc4)", "high", "RC4 is broken"),
+    ("ciphers", r"^(3des|des)", "high", "64-bit block cipher (Sweet32)"),
+    ("ciphers", r"^(blowfish|cast128)", "high", "64-bit block cipher"),
+    ("ciphers", r"-cbc(@.*)?$", "high", "CBC mode (plaintext-recovery attacks)"),
+    ("macs", r"^none$", "high", "no integrity protection"),
+    ("macs", r"md5", "high", "MD5"),
+    ("macs", r"^hmac-sha1", "low", "HMAC-SHA1 is still sound, but SHA-2 is best practice"),
+    ("macs", r"^umac-64", "low", "64-bit tag"),
+]
+SEVERITY_RANK = {"high": 0, "low": 1}
 STRICT_KEX = "kex-strict-s-v00@openssh.com"  # Terrapin (CVE-2023-48795) countermeasure
 
 STATUS_ORDER = {"not_ready": 0, "partial": 1, "error": 2, "ready": 3}
@@ -354,22 +367,39 @@ def assess(r):
             recs.append(f"Not OpenSSH ({sw}). Check the vendor's documentation or roadmap for ML-KEM "
                         "(mlkem768x25519-sha256) support.")
 
-    weak_kex = [a for a in kex if a in WEAK_KEX]
-    weak_hk = [a for a in r["hostkey"] if a in WEAK_HOSTKEY]
-    weak_ciph = [a for a in r["ciphers"] if any(re.search(p, a) for p in WEAK_CIPHER_PATTERNS)]
-    weak_mac = [a for a in r["macs"] if any(re.search(p, a) for p in WEAK_MAC_PATTERNS)]
-    for label, items in (("Legacy key exchange", weak_kex), ("Legacy host key types", weak_hk),
-                         ("Legacy ciphers", weak_ciph), ("Legacy MACs", weak_mac)):
-        if items:
-            findings.append(f"{label} still enabled: {', '.join(items)}.")
-    if weak_kex or weak_hk or weak_ciph or weak_mac:
-        recs.append("Remove the legacy algorithms listed above unless an old client still needs them.")
+    legacy = classify_legacy(r)
+    high = [x for x in legacy if x["severity"] == "high"]
+    low = [x for x in legacy if x["severity"] == "low"]
     if not r["strict_kex"] and ver is not None:
-        findings.append("Strict key exchange (Terrapin / CVE-2023-48795 mitigation) not advertised.")
+        high.append({"category": "kex", "algorithm": STRICT_KEX + " (missing)", "severity": "high",
+                     "reason": "no Terrapin (CVE-2023-48795) countermeasure"})
+    for sev, items in (("High", high), ("Low", low)):
+        for x in items:
+            findings.append(f"{sev}: {x['algorithm']} – {x['reason']}.")
+    if any(x["algorithm"].startswith(STRICT_KEX) for x in high):
         recs.append("Upgrade to OpenSSH 9.6 or later to get the Terrapin fix.")
-    r["weak"] = {"kex": weak_kex, "hostkey": weak_hk, "ciphers": weak_ciph, "macs": weak_mac}
+    if any(not x["algorithm"].startswith(STRICT_KEX) for x in high):
+        recs.append("Remove the high-severity algorithms unless a specific old client still needs them.")
+    if low:
+        recs.append("Optional hardening: drop the low-severity algorithms (most are still in OpenSSH's defaults) "
+                    "once you've confirmed no clients depend on them.")
+    r["legacy"] = high + low
+    r["weak"] = {c: [x["algorithm"] for x in legacy if x["category"] == c] for c in ("kex", "hostkey", "ciphers", "macs")}
+    r["legacy_high"] = len(high)
+    r["legacy_low"] = len(low)
     r["findings"], r["recommendations"] = findings, recs
     return r
+
+
+def classify_legacy(r):
+    out = []
+    for cat in ("kex", "hostkey", "ciphers", "macs"):
+        for algo in r[cat]:
+            for rule_cat, pattern, sev, reason in LEGACY_RULES:
+                if rule_cat == cat and re.search(pattern, algo):
+                    out.append({"category": cat, "algorithm": algo, "severity": sev, "reason": reason})
+                    break
+    return sorted(out, key=lambda x: SEVERITY_RANK[x["severity"]])
 
 
 # ------------------------------------------------------------------- report
@@ -377,11 +407,16 @@ def esc(s):
     return html.escape(str(s), quote=True)
 
 
-def algo_chips(algos, highlight=(), weak=()):
+def algo_chips(algos, highlight=(), sev=None):
+    sev = sev or {}
     out = []
     for a in algos:
-        cls = "chip pq" if a in highlight else "chip weak" if a in weak else "chip"
-        out.append(f'<span class="{cls}">{esc(a)}</span>')
+        if a in highlight:
+            out.append(f'<span class="chip pq">{esc(a)}</span>')
+        elif a in sev:
+            out.append(f'<span class="chip {sev[a][0]}" title="{esc(sev[a][0])}: {esc(sev[a][1])}">{esc(a)}</span>')
+        else:
+            out.append(f'<span class="chip">{esc(a)}</span>')
     return " ".join(out) or '<span class="muted">none</span>'
 
 
@@ -394,21 +429,24 @@ def render_html(results, meta):
     rows = []
     for i, r in enumerate(results):
         pq = ", ".join(r.get("pq_kex", [])) or "—"
-        weak_n = sum(len(v) for v in r.get("weak", {}).values())
-        hyg = "—" if r["status"] == "error" else (f'{weak_n} legacy' if weak_n else "clean")
-        if r["status"] != "error" and not r.get("strict_kex", True):
-            hyg += " · no strict-kex"
+        hi, lo = r.get("legacy_high", 0), r.get("legacy_low", 0)
+        if r["status"] == "error":
+            hyg = "—"
+        else:
+            parts = ([f'<span class="sev high">{hi} high</span>'] if hi else []) + \
+                    ([f'<span class="sev low">{lo} low</span>'] if lo else [])
+            hyg = " ".join(parts) or '<span class="muted">clean</span>'
+        sevmap = {x["algorithm"]: (x["severity"], x["reason"]) for x in r.get("legacy", [])}
         detail = ""
         if r["status"] != "error":
-            w = r["weak"]
             detail = f"""
             <dl>
               <dt>Banner</dt><dd><code>{esc(r['banner'])}</code></dd>
               <dt>Resolved IP</dt><dd>{esc(r['ip'])}</dd>
-              <dt>Key exchange</dt><dd>{algo_chips(r['kex'], r['pq_kex'], w['kex'])}</dd>
-              <dt>Host keys</dt><dd>{algo_chips(r['hostkey'], (), w['hostkey'])}</dd>
-              <dt>Ciphers</dt><dd>{algo_chips(r['ciphers'], (), w['ciphers'])}</dd>
-              <dt>MACs</dt><dd>{algo_chips(r['macs'], (), w['macs'])}</dd>
+              <dt>Key exchange</dt><dd>{algo_chips(r['kex'], r['pq_kex'], sevmap)}</dd>
+              <dt>Host keys</dt><dd>{algo_chips(r['hostkey'], (), sevmap)}</dd>
+              <dt>Ciphers</dt><dd>{algo_chips(r['ciphers'], (), sevmap)}</dd>
+              <dt>MACs</dt><dd>{algo_chips(r['macs'], (), sevmap)}</dd>
             </dl>"""
         findings = "".join(f"<li>{esc(f)}</li>" for f in r["findings"])
         recs = "".join(f"<li>{esc(x)}</li>" for x in r["recommendations"])
@@ -419,7 +457,7 @@ def render_html(results, meta):
           <td class="host">{esc(r['host'])}<span class="muted">:{r['port']}</span></td>
           <td>{esc(r['software'] or r['error'])}</td>
           <td class="mono">{esc(pq)}</td>
-          <td>{esc(hyg)}</td>
+          <td data-sort="{hi*1000+lo}">{hyg}</td>
         </tr>
         <tr class="detail" id="d{i}" data-status="{r['status']}" data-search="{search}"><td colspan="5">
           <div class="cols">
@@ -471,7 +509,10 @@ def render_html(results, meta):
   .chip {{ display:inline-block; font:11px ui-monospace,Menlo,Consolas,monospace; padding:1px 6px; margin:1px 0;
            border:1px solid var(--line); border-radius:4px; background:#fff; }}
   .chip.pq {{ border-color:var(--ready); color:var(--ready); font-weight:600; }}
-  .chip.weak {{ border-color:var(--notready); color:var(--notready); }}
+  .chip.high {{ border-color:var(--notready); color:var(--notready); }}
+  .chip.low {{ border-color:var(--partial); color:var(--partial); border-style:dashed; }}
+  .sev {{ display:inline-block; font-size:12px; font-weight:600; padding:0 6px; border-radius:4px; }}
+  .sev.high {{ color:var(--notready); background:#fbeaea; }} .sev.low {{ color:var(--partial); background:#fdf3e3; }}
   .legend {{ color:var(--muted); font-size:12px; margin-top:16px; }}
   @media print {{ tr.detail {{ display:table-row; }} .tools {{ display:none; }} }}
 </style></head>
@@ -498,13 +539,16 @@ def render_html(results, meta):
   </div>
   <table id="t">
     <thead><tr><th data-k="0">Status</th><th data-k="1">Host</th><th data-k="2">SSH software</th>
-      <th data-k="3">PQ key exchange offered</th><th data-k="4">Other hygiene</th></tr></thead>
+      <th data-k="3">PQ key exchange offered</th><th data-k="4">Legacy algorithms</th></tr></thead>
     <tbody>{''.join(rows)}</tbody>
   </table>
   <p class="legend">
     <b>PQ ready</b>: the server offers an ML-KEM hybrid (mlkem768x25519-sha256 etc.).
     <b>Partial</b>: it offers only the older sntrup761x25519 hybrid. That is still quantum-resistant, but it isn't the NIST standard.
     <b>Not ready</b>: classical key exchange only.
+    <b>Legacy algorithms</b> are rated <span class="sev high">high</span> (broken or practically weak: remove) or
+    <span class="sev low">low</span> (sound today but below best practice, often still in OpenSSH defaults: remove when convenient).
+    Hover over a highlighted algorithm to see why it's flagged.
     This report covers key exchange only. SSH host and user keys (Ed25519, RSA, ECDSA) have no standardised PQ replacement yet.
     A session only uses PQ key exchange when the <i>client</i> supports it too. The client's preference order decides which algorithm is used.
     Click a row for details.
@@ -534,7 +578,9 @@ def render_html(results, meta):
     dir[k] = !dir[k];
     const pairs = [...tb.querySelectorAll("tr.row")].map(r => [r, r.nextElementSibling]);
     pairs.sort((a, b) => {{
-      const x = a[0].children[k].innerText.toLowerCase(), y = b[0].children[k].innerText.toLowerCase();
+      const ca = a[0].children[k], cb = b[0].children[k];
+      const x = ca.dataset.sort !== undefined ? +ca.dataset.sort : ca.innerText.toLowerCase();
+      const y = cb.dataset.sort !== undefined ? +cb.dataset.sort : cb.innerText.toLowerCase();
       return (x < y ? -1 : x > y ? 1 : 0) * (dir[k] ? 1 : -1);
     }});
     pairs.forEach(([r, d]) => {{ tb.appendChild(r); tb.appendChild(d); }});
@@ -547,12 +593,13 @@ def write_csv(results, path):
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["host", "port", "ip", "status", "software", "pq_kex", "strict_kex",
-                    "legacy_algorithms", "error", "recommendations"])
+                    "legacy_high", "legacy_low", "error", "recommendations"])
         for r in results:
-            weak = r.get("weak", {})
             w.writerow([r["host"], r["port"], r["ip"], STATUS_LABEL[r["status"]], r["software"],
                         " ".join(r.get("pq_kex", [])), r.get("strict_kex", ""),
-                        " ".join(a for v in weak.values() for a in v), r["error"],
+                        " ".join(x["algorithm"] for x in r.get("legacy", []) if x["severity"] == "high"),
+                        " ".join(x["algorithm"] for x in r.get("legacy", []) if x["severity"] == "low"),
+                        r["error"],
                         " | ".join(r["recommendations"])])
 
 

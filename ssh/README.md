@@ -60,10 +60,21 @@ Unreachable hosts don't affect the exit code.
 | **Not ready** | Classical key exchange only |
 | **Unreachable** | Connection refused, timed out, DNS failure or not an SSH service |
 
-For each host the report also flags legacy algorithms (SHA-1 key exchange,
-`ssh-rsa`/`ssh-dss` host keys, CBC ciphers, weak MACs) and a missing
-Terrapin (CVE-2023-48795) strict-kex countermeasure. Each finding comes with
-a fix for the specific OpenSSH version detected.
+Each finding comes with a fix for the specific OpenSSH version detected.
+
+### Legacy algorithms
+
+Separately from PQ status, the report flags legacy algorithms at two severity levels:
+
+| Severity | Meaning | Examples |
+|---|---|---|
+| **High** | Broken or practically weak: remove | SHA-1 key exchange (`diffie-hellman-group1/14-sha1`, `group-exchange-sha1`), `ssh-dss`, CBC ciphers, 3DES, RC4, Blowfish, MD5 MACs, `none`, and a missing Terrapin (CVE-2023-48795) strict-kex countermeasure |
+| **Low** | Sound today but below best practice: remove when convenient | `hmac-sha1*`, `umac-64*`, `ssh-rsa` (SHA-1 signatures) |
+
+A stock modern OpenSSH typically shows a few **low** findings (`hmac-sha1`,
+`umac-64`) because they are still in its default lists. That is expected and
+not a misconfiguration. The rules live in `LEGACY_RULES` at the top of the
+script, so they are easy to adjust.
 
 ### OpenSSH versions
 
