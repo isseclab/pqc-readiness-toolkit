@@ -1,0 +1,27 @@
+# Scan output: may reveal internal hostnames, IPs and software versions
+*_report.html
+*.html
+!**/examples/*.html
+results*.csv
+results*.json
+
+# Real target lists: keep yours out of the repo
+hosts*.txt
+hosts*.csv
+inventory*.csv
+targets*
+!**/examples/**
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,6 @@
+# One target per line. '#' starts a comment.
+web01.example.com
+10.0.0.5
+10.0.0.6:2222
+[2001:db8::10]:22
+10.0.1.0/28

@@ -1,0 +1,5 @@
+hostname,port,owner,environment
+web01.example.com,22,web-team,prod
+db01.example.com,22,dba,prod
+bastion.example.com,2222,infra,prod
+10.0.0.5,,infra,lab

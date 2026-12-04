@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSH Post-Quantum Readiness Report</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e3de;
+          --ready:#1f7a4d; --partial:#b26b00; --notready:#b3261e; --error:#5f6368; }
+  * { box-sizing:border-box; font-feature-settings:"calt" 0, "liga" 0 !important; font-variant-ligatures:none; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1200px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; } h4 { margin:0 0 6px; font-size:13px; }
+  .sub { color:var(--muted); margin-bottom:24px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:20px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; cursor:pointer; }
+  .tile.active { outline:2px solid var(--ink); }
+  .tile .n { font-size:28px; font-weight:650; } .tile .l { color:var(--muted); font-size:13px; }
+  .tile.ready .n { color:var(--ready); } .tile.partial .n { color:var(--partial); }
+  .tile.not_ready .n { color:var(--notready); } .tile.error .n { color:var(--error); }
+  .bar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:4px 0 24px; display:flex; }
+  .bar span { display:block; height:100%; }
+  .tools { display:flex; gap:8px; margin-bottom:12px; }
+  input { flex:1; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:var(--card); }
+  button { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); font:inherit; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th { text-align:left; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted);
+        padding:10px 12px; border-bottom:1px solid var(--line); background:#fbfbf9; cursor:pointer; user-select:none; }
+  td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.row { cursor:pointer; } tr.row:hover { background:#fafaf7; }
+  tr.detail { display:none; background:#fcfcfa; } tr.detail.open { display:table-row; }
+  .host { font-weight:600; } .muted { color:var(--muted); font-weight:400; }
+  .mono, code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .badge.ready { background:var(--ready); } .badge.partial { background:var(--partial); }
+  .badge.not_ready { background:var(--notready); } .badge.error { background:var(--error); }
+  .cols { display:grid; grid-template-columns:1fr 1.4fr; gap:24px; }
+  @media (max-width:800px) { .cols { grid-template-columns:1fr; } }
+  ul { margin:0 0 12px; padding-left:18px; }
+  dl { margin:0; display:grid; grid-template-columns:110px 1fr; gap:6px 12px; }
+  dt { color:var(--muted); font-size:12px; } dd { margin:0; }
+  .chip { display:inline-block; font:11px ui-monospace,Menlo,Consolas,monospace; padding:1px 6px; margin:1px 0;
+           border:1px solid var(--line); border-radius:4px; background:#fff; }
+  .chip.pq { border-color:var(--ready); color:var(--ready); font-weight:600; }
+  .chip.weak { border-color:var(--notready); color:var(--notready); }
+  .legend { color:var(--muted); font-size:12px; margin-top:16px; }
+  @media print { tr.detail { display:table-row; } .tools { display:none; } }
+</style></head>
+<body><div class="wrap">
+  <h1>SSH Post-Quantum Readiness Report</h1>
+  <div class="sub">Generated 2026-12-04 10:58 UTC · 5 target(s) · scan took 0.0s ·
+    ssh_pqc_scan 1.0</div>
+
+  <div class="tiles">
+    <div class="tile" data-f="all"><div class="n">33%</div><div class="l">of reachable hosts PQ ready</div></div>
+    <div class="tile ready" data-f="ready"><div class="n">1</div><div class="l">PQ ready (ML-KEM)</div></div>
+    <div class="tile partial" data-f="partial"><div class="n">1</div><div class="l">Partial (sntrup761 only)</div></div>
+    <div class="tile not_ready" data-f="not_ready"><div class="n">1</div><div class="l">Not ready (no PQ KEX)</div></div>
+    <div class="tile error" data-f="error"><div class="n">2</div><div class="l">Unreachable / error</div></div>
+  </div>
+  <div class="bar">
+    <span style="width:20.00%;background:var(--ready)"></span><span style="width:20.00%;background:var(--partial)"></span><span style="width:20.00%;background:var(--notready)"></span><span style="width:40.00%;background:var(--error)"></span>
+  </div>
+
+  <div class="tools">
+    <input id="q" placeholder="Filter by host, IP, software or status…" oninput="apply()">
+    <button onclick="expandAll(true)">Expand all</button><button onclick="expandAll(false)">Collapse all</button>
+  </div>
+  <table id="t">
+    <thead><tr><th data-k="0">Status</th><th data-k="1">Host</th><th data-k="2">SSH software</th>
+      <th data-k="3">PQ key exchange offered</th><th data-k="4">Other hygiene</th></tr></thead>
+    <tbody>
+        <tr class="row" data-status="not_ready" data-search="127.0.0.1 127.0.0.1 openssh_9.6p1 ubuntu-3ubuntu13.20 not ready" onclick="toggle(0)">
+          <td><span class="badge not_ready">Not ready</span></td>
+          <td class="host">127.0.0.1<span class="muted">:2222</span></td>
+          <td>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</td>
+          <td class="mono">—</td>
+          <td>4 legacy</td>
+        </tr>
+        <tr class="detail" id="d0" data-status="not_ready" data-search="127.0.0.1 127.0.0.1 openssh_9.6p1 ubuntu-3ubuntu13.20 not ready"><td colspan="5">
+          <div class="cols">
+            <div><h4>Findings</h4><ul><li>No post-quantum key exchange offered. Sessions can be recorded now and decrypted later.</li><li>Legacy key exchange still enabled: diffie-hellman-group14-sha1.</li><li>Legacy host key types still enabled: ssh-rsa.</li><li>Legacy ciphers still enabled: aes128-cbc.</li><li>Legacy MACs still enabled: hmac-sha1.</li></ul>
+                 <h4>Recommended actions</h4><ul><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 supports sntrup761x25519-sha512 but it isn&#x27;t offered: check for a KexAlgorithms override in sshd_config (and files in sshd_config.d).</li><li>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.</li><li>Remove the legacy algorithms listed above unless an old client still needs them.</li></ul></div>
+            <div>
+            <dl>
+              <dt>Banner</dt><dd><code>SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</code></dd>
+              <dt>Resolved IP</dt><dd>127.0.0.1</dd>
+              <dt>Key exchange</dt><dd><span class="chip">curve25519-sha256</span> <span class="chip weak">diffie-hellman-group14-sha1</span> <span class="chip">ext-info-s</span> <span class="chip">kex-strict-s-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip weak">ssh-rsa</span> <span class="chip">ssh-ed25519</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip weak">aes128-cbc</span> <span class="chip">aes256-ctr</span></dd>
+              <dt>MACs</dt><dd><span class="chip weak">hmac-sha1</span> <span class="chip">hmac-sha2-256</span></dd>
+            </dl></div>
+          </div>
+        </td></tr>
+        <tr class="row" data-status="partial" data-search="localhost 127.0.0.1 openssh_9.6p1 ubuntu-3ubuntu13.20 partial" onclick="toggle(1)">
+          <td><span class="badge partial">Partial</span></td>
+          <td class="host">localhost<span class="muted">:22</span></td>
+          <td>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</td>
+          <td class="mono">sntrup761x25519-sha512@openssh.com</td>
+          <td>2 legacy</td>
+        </tr>
+        <tr class="detail" id="d1" data-status="partial" data-search="localhost 127.0.0.1 openssh_9.6p1 ubuntu-3ubuntu13.20 partial"><td colspan="5">
+          <div class="cols">
+            <div><h4>Findings</h4><ul><li>Offers PQ hybrid key exchange, but only sntrup761 (sntrup761x25519-sha512@openssh.com), not the NIST-standardised ML-KEM.</li><li>Legacy MACs still enabled: hmac-sha1-etm@openssh.com, hmac-sha1.</li></ul>
+                 <h4>Recommended actions</h4><ul><li>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.</li><li>Remove the legacy algorithms listed above unless an old client still needs them.</li></ul></div>
+            <div>
+            <dl>
+              <dt>Banner</dt><dd><code>SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</code></dd>
+              <dt>Resolved IP</dt><dd>127.0.0.1</dd>
+              <dt>Key exchange</dt><dd><span class="chip pq">sntrup761x25519-sha512@openssh.com</span> <span class="chip">curve25519-sha256</span> <span class="chip">curve25519-sha256@libssh.org</span> <span class="chip">ecdh-sha2-nistp256</span> <span class="chip">ecdh-sha2-nistp384</span> <span class="chip">ecdh-sha2-nistp521</span> <span class="chip">diffie-hellman-group-exchange-sha256</span> <span class="chip">diffie-hellman-group16-sha512</span> <span class="chip">diffie-hellman-group18-sha512</span> <span class="chip">diffie-hellman-group14-sha256</span> <span class="chip">ext-info-s</span> <span class="chip">kex-strict-s-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip">rsa-sha2-512</span> <span class="chip">rsa-sha2-256</span> <span class="chip">ecdsa-sha2-nistp256</span> <span class="chip">ssh-ed25519</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip">chacha20-poly1305@openssh.com</span> <span class="chip">aes128-ctr</span> <span class="chip">aes192-ctr</span> <span class="chip">aes256-ctr</span> <span class="chip">aes128-gcm@openssh.com</span> <span class="chip">aes256-gcm@openssh.com</span></dd>
+              <dt>MACs</dt><dd><span class="chip">umac-64-etm@openssh.com</span> <span class="chip">umac-128-etm@openssh.com</span> <span class="chip">hmac-sha2-256-etm@openssh.com</span> <span class="chip">hmac-sha2-512-etm@openssh.com</span> <span class="chip weak">hmac-sha1-etm@openssh.com</span> <span class="chip">umac-64@openssh.com</span> <span class="chip">umac-128@openssh.com</span> <span class="chip">hmac-sha2-256</span> <span class="chip">hmac-sha2-512</span> <span class="chip weak">hmac-sha1</span></dd>
+            </dl></div>
+          </div>
+        </td></tr>
+        <tr class="row" data-status="error" data-search="127.0.0.1   unreachable" onclick="toggle(2)">
+          <td><span class="badge error">Unreachable</span></td>
+          <td class="host">127.0.0.1<span class="muted">:2999</span></td>
+          <td>connection refused</td>
+          <td class="mono">—</td>
+          <td>—</td>
+        </tr>
+        <tr class="detail" id="d2" data-status="error" data-search="127.0.0.1   unreachable"><td colspan="5">
+          <div class="cols">
+            <div><h4>Findings</h4><ul><li>connection refused</li></ul>
+                 <h4>Recommended actions</h4><ul><li>Check that the host is up and that SSH listens on this port, and that a firewall isn&#x27;t blocking the scanner.</li></ul></div>
+            <div></div>
+          </div>
+        </td></tr>
+        <tr class="row" data-status="error" data-search="no-such-host.invalid   unreachable" onclick="toggle(3)">
+          <td><span class="badge error">Unreachable</span></td>
+          <td class="host">no-such-host.invalid<span class="muted">:22</span></td>
+          <td>DNS lookup failed: Name or service not known</td>
+          <td class="mono">—</td>
+          <td>—</td>
+        </tr>
+        <tr class="detail" id="d3" data-status="error" data-search="no-such-host.invalid   unreachable"><td colspan="5">
+          <div class="cols">
+            <div><h4>Findings</h4><ul><li>DNS lookup failed: Name or service not known</li></ul>
+                 <h4>Recommended actions</h4><ul><li>Check that the host is up and that SSH listens on this port, and that a firewall isn&#x27;t blocking the scanner.</li></ul></div>
+            <div></div>
+          </div>
+        </td></tr>
+        <tr class="row" data-status="ready" data-search="127.0.0.1 127.0.0.1 openssh_10.0 pq ready" onclick="toggle(4)">
+          <td><span class="badge ready">PQ ready</span></td>
+          <td class="host">127.0.0.1<span class="muted">:2200</span></td>
+          <td>OpenSSH_10.0</td>
+          <td class="mono">mlkem768x25519-sha256, sntrup761x25519-sha512</td>
+          <td>clean</td>
+        </tr>
+        <tr class="detail" id="d4" data-status="ready" data-search="127.0.0.1 127.0.0.1 openssh_10.0 pq ready"><td colspan="5">
+          <div class="cols">
+            <div><h4>Findings</h4><ul><li>Offers ML-KEM hybrid key exchange (mlkem768x25519-sha256).</li></ul>
+                 </div>
+            <div>
+            <dl>
+              <dt>Banner</dt><dd><code>SSH-2.0-OpenSSH_10.0</code></dd>
+              <dt>Resolved IP</dt><dd>127.0.0.1</dd>
+              <dt>Key exchange</dt><dd><span class="chip pq">mlkem768x25519-sha256</span> <span class="chip pq">sntrup761x25519-sha512</span> <span class="chip">curve25519-sha256</span> <span class="chip">ext-info-s</span> <span class="chip">kex-strict-s-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip">ssh-ed25519</span> <span class="chip">rsa-sha2-512</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip">chacha20-poly1305@openssh.com</span></dd>
+              <dt>MACs</dt><dd><span class="chip">hmac-sha2-256-etm@openssh.com</span></dd>
+            </dl></div>
+          </div>
+        </td></tr></tbody>
+  </table>
+  <p class="legend">
+    <b>PQ ready</b>: the server offers an ML-KEM hybrid (mlkem768x25519-sha256 etc.).
+    <b>Partial</b>: it offers only the older sntrup761x25519 hybrid. That is still quantum-resistant, but it isn't the NIST standard.
+    <b>Not ready</b>: classical key exchange only.
+    This report covers key exchange only. SSH host and user keys (Ed25519, RSA, ECDSA) have no standardised PQ replacement yet.
+    A session only uses PQ key exchange when the <i>client</i> supports it too. The client's preference order decides which algorithm is used.
+    Click a row for details.
+  </p>
+</div>
+<script>
+  let filter = "all";
+  function toggle(i) { document.getElementById("d"+i).classList.toggle("open"); }
+  function expandAll(on) { document.querySelectorAll("tr.detail").forEach(r => {
+      if (r.previousElementSibling.style.display !== "none") r.classList.toggle("open", on); }); }
+  function apply() {
+    const q = document.getElementById("q").value.toLowerCase().trim();
+    document.querySelectorAll("tr.row").forEach(r => {
+      const ok = (filter === "all" || r.dataset.status === filter) && (!q || r.dataset.search.includes(q));
+      r.style.display = ok ? "" : "none";
+      if (!ok) r.nextElementSibling.classList.remove("open");
+    });
+  }
+  document.querySelectorAll(".tile").forEach(t => t.onclick = () => {
+    filter = (filter === t.dataset.f) ? "all" : t.dataset.f;
+    document.querySelectorAll(".tile").forEach(x => x.classList.toggle("active", x.dataset.f === filter && filter !== "all"));
+    apply();
+  });
+  const dir = {};
+  document.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = +th.dataset.k, tb = document.querySelector("tbody");
+    dir[k] = !dir[k];
+    const pairs = [...tb.querySelectorAll("tr.row")].map(r => [r, r.nextElementSibling]);
+    pairs.sort((a, b) => {
+      const x = a[0].children[k].innerText.toLowerCase(), y = b[0].children[k].innerText.toLowerCase();
+      return (x < y ? -1 : x > y ? 1 : 0) * (dir[k] ? 1 : -1);
+    });
+    pairs.forEach(([r, d]) => { tb.appendChild(r); tb.appendChild(d); });
+  });
+</script>
+</body></html>
