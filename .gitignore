@@ -1,10 +1,13 @@
-# Scan output: may reveal internal hostnames, IPs and software versions
+# Scan output: may reveal internal hostnames, IPs, software versions and certificates
 *.html
+*.jsonl
 results*.csv
 results*.json
-*.jsonl
 *_ssh_clients.json
 *_tls_clients.json
+*cbom*.json
+results/
+reports/
 
 # Collector state: contains a generated PRIVATE KEY
 .pqc-tls-collector/
@@ -16,6 +19,10 @@ hosts*.txt
 hosts*.csv
 sites*.txt
 sites*.csv
+services*.txt
+services*.csv
+gateways*.txt
+gateways*.csv
 assets*.csv
 inventory*.csv
 targets*

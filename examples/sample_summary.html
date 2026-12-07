@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Post-Quantum Cryptography Readiness Summary</title><style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e3de;
+          --ready:#1f7a4d; --partial:#b26b00; --notready:#b3261e; --error:#5f6368; }
+  * { box-sizing:border-box; font-feature-settings:"calt" 0, "liga" 0 !important; font-variant-ligatures:none; }
+  body { margin:0; font:14px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1180px; margin:0 auto; padding:40px 24px 72px; }
+  h1 { font-size:28px; margin:0 0 4px; } h2 { font-size:19px; margin:36px 0 12px; } h4 { margin:0 0 6px; font-size:13px; }
+  .sub, .muted { color:var(--muted); font-weight:400; } .small { font-size:12px; }
+  .hero { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px 24px; margin:24px 0; }
+  .hero .big { font-size:22px; font-weight:650; margin-bottom:6px; }
+  .hero ul { margin:10px 0 0; padding-left:20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .cl { font-weight:600; } .cn { font-size:26px; font-weight:650; margin:4px 0; }
+  .bar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:6px 0; display:flex; }
+  .bar span { display:block; height:100%; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th { text-align:left; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted);
+       padding:9px 12px; border-bottom:1px solid var(--line); background:#fbfbf9; }
+  td { padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.num { text-align:right; width:70px; } .strong { font-weight:600; }
+  .mono, code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+  tr.row { cursor:pointer; } tr.row:hover { background:#fafaf7; }
+  tr.detail { display:none; background:#fcfcfa; } tr.detail.open { display:table-row; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:24px; } ul { margin:0 0 10px; padding-left:18px; }
+  li { overflow-wrap:anywhere; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .badge.ready { background:var(--ready); } .badge.partial { background:var(--partial); }
+  .badge.not_ready { background:var(--notready); } .badge.error { background:var(--error); }
+  .sev { display:inline-block; font-size:12px; font-weight:600; padding:0 6px; border-radius:4px; }
+  .sev.high { color:var(--notready); background:#fbeaea; } .sev.low { color:var(--partial); background:#fdf3e3; }
+  .chip { display:inline-block; font-size:11px; padding:1px 6px; border-radius:4px; border:1px solid var(--line); }
+  .chip.pq { border-color:var(--ready); color:var(--ready); font-weight:600; }
+  .chip.vuln { border-color:var(--notready); color:var(--notready); }
+  .note { color:var(--muted); font-size:12px; margin-top:28px; }
+  .rt { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px; white-space:nowrap; }
+  .rt.critical { background:#b3261e; color:#fff; } .rt.pq { background:#e6f2ec; color:#1f7a4d; }
+  .rt.hygiene { background:#efeee9; color:#4a4a45; }
+  @media print { tr.detail { display:table-row; } body { background:#fff; } }
+</style></head>
+<body><div class="wrap">
+  <h1>Post-Quantum Cryptography Readiness Summary</h1>
+  <div class="sub">Example Corp (lab test) · Generated 2026-12-07 01:45 UTC · 47 asset(s) from 7 result file(s) ·
+    pqc_report 1.0</div>
+  <div class="hero"><div class="big">14 of 42 assessed endpoints (33%) use post-quantum key exchange by default today.</div>
+    <div class="muted">Servers and gateways: 21% PQ ready; clients: 43% PQ ready.
+      8 partial · 20 not ready · 5 unassessed.</div>
+    <ul><li>1 service(s) offer no TLS at all, so traffic is sent in plaintext.</li><li>20 endpoint(s) use only classical key exchange: traffic recorded today could be decrypted once a cryptographically relevant quantum computer exists.</li><li>8 endpoint(s) are Partial: they support PQ key exchange but don&#x27;t use the NIST standard by default, usually a configuration fix.</li><li>1 VPN gateway(s) still accept IKEv1.</li><li>68 high-severity legacy-cryptography finding(s) (deprecated protocols, broken ciphers, weak groups or keys).</li></ul></div>
+  <div class="grid"><div class="card"><div class="cl">SSH servers</div>
+          <div class="cn">0%<span class="muted"> PQ ready</span></div><div class="bar"><span style="width:0.00%;background:var(--ready)"></span><span style="width:50.00%;background:var(--partial)"></span><span style="width:0.00%;background:var(--notready)"></span><span style="width:50.00%;background:var(--error)"></span></div>
+          <div class="muted small">2 total · 0 ready · 1 partial ·
+          0 not ready · 1 unassessed</div></div><div class="card"><div class="cl">SSH clients</div>
+          <div class="cn">27%<span class="muted"> PQ ready</span></div><div class="bar"><span style="width:25.00%;background:var(--ready)"></span><span style="width:41.67%;background:var(--partial)"></span><span style="width:25.00%;background:var(--notready)"></span><span style="width:8.33%;background:var(--error)"></span></div>
+          <div class="muted small">12 total · 3 ready · 5 partial ·
+          3 not ready · 1 unassessed</div></div><div class="card"><div class="cl">TLS services</div>
+          <div class="cn">21%<span class="muted"> PQ ready</span></div><div class="bar"><span style="width:20.00%;background:var(--ready)"></span><span style="width:6.67%;background:var(--partial)"></span><span style="width:66.67%;background:var(--notready)"></span><span style="width:6.67%;background:var(--error)"></span></div>
+          <div class="muted small">15 total · 3 ready · 1 partial ·
+          10 not ready · 1 unassessed</div></div><div class="card"><div class="cl">TLS clients</div>
+          <div class="cn">58%<span class="muted"> PQ ready</span></div><div class="bar"><span style="width:53.85%;background:var(--ready)"></span><span style="width:0.00%;background:var(--partial)"></span><span style="width:38.46%;background:var(--notready)"></span><span style="width:7.69%;background:var(--error)"></span></div>
+          <div class="muted small">13 total · 7 ready · 0 partial ·
+          5 not ready · 1 unassessed</div></div><div class="card"><div class="cl">IPsec/IKEv2 VPN gateways</div>
+          <div class="cn">25%<span class="muted"> PQ ready</span></div><div class="bar"><span style="width:20.00%;background:var(--ready)"></span><span style="width:20.00%;background:var(--partial)"></span><span style="width:40.00%;background:var(--notready)"></span><span style="width:20.00%;background:var(--error)"></span></div>
+          <div class="muted small">5 total · 1 ready · 1 partial ·
+          2 not ready · 1 unassessed</div></div></div>
+
+  <h2>Top remediation actions</h2>
+  <table><thead><tr><th>#</th><th>Type</th><th>Action and affected assets</th><th>Assets</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="rt critical">Critical</span></td>
+            <td>Enable TLS (STARTTLS) on this service and require it, then enable X25519MLKEM768.<div class="muted small">
+            smtp://127.0.0.1:2525</div></td>
+            <td class="num">1</td></tr><tr><td class="num">2</td><td><span class="rt pq">PQ migration</span></td>
+            <td>These services use the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default. (The setting name for each product is in that asset&#x27;s details.)<div class="muted small">
+            smtp://127.0.0.1:25, mysql://127.0.0.1:3306, ldap://127.0.0.1:389, postgres://127.0.0.1:5432, ftp://127.0.0.1:21, imap://127.0.0.1:143 and 3 more</div></td>
+            <td class="num">9</td></tr><tr><td class="num">3</td><td><span class="rt pq">PQ migration</span></td>
+            <td>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 cannot do ML-KEM. Upgrade the OpenSSH client to 9.9+ (10.0+ for it as the default).<div class="muted small">
+            vm · OpenSSH · default (all hosts), vm · OpenSSH · legacybox, vm · OpenSSH · live test (default settings), lab-loopback (127.0.0.1) · OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 · 2× · last 2026-12-06 22:29, lab-loopback (127.0.0.1) · OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 · 1× · last 2026-12-06 22:29</div></td>
+            <td class="num">5</td></tr><tr><td class="num">4</td><td><span class="rt pq">PQ migration</span></td>
+            <td>This client uses OpenSSL older than 3.5 (or a build without ML-KEM). OpenSSL 3.5+ offers X25519MLKEM768 with a key share by default: upgrade the OS/runtime, or use a build linked against OpenSSL 3.5+.<div class="muted small">
+            vm · curl · live test (default settings), vm · wget · live test (default settings), 127.0.0.1 · curl 8.5.0 · 1× · last 2026-12-06 22:39</div></td>
+            <td class="num">3</td></tr><tr><td class="num">5</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Upgrade the VPN gateway to a version that supports IKEv2 multiple key exchanges (RFC 9370) with ML-KEM-768 (transform 36), and add it to the IKE proposals. Where that isn&#x27;t available yet, RFC 8784 post-quantum preshared keys are an interim option.<div class="muted small">
+            127.0.0.3, 127.0.0.4</div></td>
+            <td class="num">2</td></tr><tr><td class="num">6</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Move the PQ algorithm to the front of KexAlgorithms in the &#x27;Host legacybox&#x27; block of the SSH config:  KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256<div class="muted small">
+            vm · OpenSSH · legacybox</div></td>
+            <td class="num">1</td></tr><tr><td class="num">7</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Java&#x27;s TLS stack only offers hybrid ML-KEM in recent releases: check your JDK vendor&#x27;s release notes for X25519MLKEM768 support and upgrade.<div class="muted small">
+            vm · Java (default SSLSocketFactory) · live test (default settings)</div></td>
+            <td class="num">1</td></tr><tr><td class="num">8</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Move the PQ algorithm to the front of KexAlgorithms in ~/.ssh/config under &#x27;Host *&#x27; (or the system ssh_config):  KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256<div class="muted small">
+            lab-loopback (127.0.0.1) · OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 · 1× · last 2026-12-06 22:29</div></td>
+            <td class="num">1</td></tr><tr><td class="num">9</td><td><span class="rt pq">PQ migration</span></td>
+            <td>paramiko_3.4.0: older Paramiko releases have no post-quantum key exchange. Upgrade Paramiko (recent releases prefer mlkem768x25519-sha256) or use the system OpenSSH client.<div class="muted small">
+            lab-loopback (127.0.0.1) · paramiko_3.4.0 · 1× · last 2026-12-06 22:29</div></td>
+            <td class="num">1</td></tr><tr><td class="num">10</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Upgrade this client or its TLS library to a version that offers X25519MLKEM768.<div class="muted small">
+            127.0.0.1 · unknown TLS client (no HTTP request) · 1× · last 2026-12-06 22:39</div></td>
+            <td class="num">1</td></tr><tr><td class="num">11</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Upgrade PuTTY (0.83+ supports mlkem768x25519-sha256) and check the KEX preference order in its settings.<div class="muted small">
+            vm · PuTTY plink · live test (default settings), lab-loopback (127.0.0.1) · PuTTY_Release_0.81 · 1× · last 2026-12-06 22:29</div></td>
+            <td class="num">2</td></tr><tr><td class="num">12</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Make the ML-KEM additional key exchange preferred (or mandatory) in the gateway&#x27;s IKE proposals.<div class="muted small">
+            127.0.0.2</div></td>
+            <td class="num">1</td></tr><tr><td class="num">13</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.<div class="muted small">
+            localhost:22</div></td>
+            <td class="num">1</td></tr><tr><td class="num">14</td><td><span class="rt pq">PQ migration</span></td>
+            <td>Put X25519MLKEM768 first in the server&#x27;s group/curve preference list (e.g. nginx: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;).<div class="muted small">
+            127.0.0.1:8445</div></td>
+            <td class="num">1</td></tr><tr><td class="num">15</td><td><span class="rt hygiene">Hygiene</span></td>
+            <td>Remove the high-severity algorithms from the client&#x27;s configuration unless an old server still needs them.<div class="muted small">
+            vm · OpenSSH · legacybox, vm · PuTTY plink · live test (default settings), lab-loopback (127.0.0.1) · PuTTY_Release_0.81 · 1× · last 2026-12-06 22:29</div></td>
+            <td class="num">3</td></tr><tr><td class="num">16</td><td><span class="rt hygiene">Hygiene</span></td>
+            <td>These are Paramiko&#x27;s built-in fallbacks. To refuse them, pass disabled_algorithms={&#x27;ciphers&#x27;: [...], &#x27;macs&#x27;: [...], &#x27;kex&#x27;: [...]} to SSHClient.connect()/Transport.<div class="muted small">
+            vm · Paramiko 5.1.0 (Python 3.13.18) · live test (default settings), lab-loopback (127.0.0.1) · paramiko_5.1.0 · 1× · last 2026-12-06 22:29, lab-loopback (127.0.0.1) · paramiko_3.4.0 · 1× · last 2026-12-06 22:29</div></td>
+            <td class="num">3</td></tr><tr><td class="num">17</td><td><span class="rt hygiene">Hygiene</span></td>
+            <td>Disable IKEv1 once no peers depend on it.<div class="muted small">
+            127.0.0.3</div></td>
+            <td class="num">1</td></tr><tr><td class="num">18</td><td><span class="rt hygiene">Hygiene</span></td>
+            <td>Remove the weak DH groups and algorithms from the gateway&#x27;s proposals.<div class="muted small">
+            127.0.0.3</div></td>
+            <td class="num">1</td></tr><tr><td class="num">19</td><td><span class="rt hygiene">Hygiene</span></td>
+            <td>Disable TLS 1.0 and 1.1.<div class="muted small">
+            smtp://127.0.0.1:25</div></td>
+            <td class="num">1</td></tr><tr><td class="num">20</td><td><span class="rt hygiene">Hygiene</span></td>
+            <td>Optional hardening: drop the low-severity algorithms (most are still in OpenSSH&#x27;s defaults) once you&#x27;ve confirmed no clients depend on them.<div class="muted small">
+            localhost:22</div></td>
+            <td class="num">1</td></tr></tbody></table>
+  <p class="muted small"><b>Critical</b>: traffic currently in plaintext. <b>PQ migration</b>: enables post-quantum key
+    exchange. <b>Hygiene</b>: legacy algorithms and protocols to retire. Within each type, actions are ranked by the
+    worst status among the affected assets, then by how many assets they fix.</p>
+
+  <h2>SSH servers <span class="muted">(2)</span></h2>
+          <table><thead><tr><th>Status</th><th>Asset</th><th>Key exchange</th><th>Other issues</th></tr></thead>
+          <tbody><tr class="row" onclick="t('ssh_server0')"><td><span class="badge partial">Partial</span></td>
+              <td class="strong">localhost:22<div class="muted mono">OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</div></td>
+              <td class="mono">offers sntrup761x25519-sha512@openssh.com</td><td><span class="sev low">4 low</span></td></tr>
+              <tr class="detail" id="ssh_server0"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Offers PQ hybrid key exchange, but only sntrup761 (sntrup761x25519-sha512@openssh.com), not the NIST-standardised ML-KEM.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.</li><li>Optional hardening: drop the low-severity algorithms (most are still in OpenSSH&#x27;s defaults) once you&#x27;ve confirmed no clients depend on them.</li></ul>
+              <div class="muted small">Source: ssh_servers.json</div></div></div></td></tr><tr class="row" onclick="t('ssh_server1')"><td><span class="badge error">Unassessed</span></td>
+              <td class="strong">127.0.0.1:2299<div class="muted mono"></div></td>
+              <td class="mono">connection refused</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="ssh_server1"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>connection refused</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Check that the host is up and that SSH listens on this port, and that a firewall isn&#x27;t blocking the scanner.</li></ul>
+              <div class="muted small">Source: ssh_servers.json</div></div></div></td></tr></tbody></table><h2>SSH clients <span class="muted">(12)</span></h2>
+          <table><thead><tr><th>Status</th><th>Asset</th><th>Key exchange</th><th>Other issues</th></tr></thead>
+          <tbody><tr class="row" onclick="t('ssh_client0')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">lab-loopback (127.0.0.1) · OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 · 1× · last 2026-12-06 22:29<div class="muted mono">OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</div></td>
+              <td class="mono">prefers curve25519-sha256</td><td><span class="sev low">4 low</span></td></tr>
+              <tr class="detail" id="ssh_client0"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Supports sntrup761x25519-sha512@openssh.com but prefers classical curve25519-sha256. Sessions stay classical even with PQ-ready servers.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Move the PQ algorithm to the front of KexAlgorithms in ~/.ssh/config under &#x27;Host *&#x27; (or the system ssh_config):  KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256</li><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 cannot do ML-KEM. Upgrade the OpenSSH client to 9.9+ (10.0+ for it as the default).</li></ul>
+              <div class="muted small">Source: ssh_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('ssh_client1')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">lab-loopback (127.0.0.1) · paramiko_3.4.0 · 1× · last 2026-12-06 22:29<div class="muted mono">paramiko_3.4.0</div></td>
+              <td class="mono">prefers curve25519-sha256@libssh.org</td><td><span class="sev high">11 high</span> <span class="sev low">4 low</span></td></tr>
+              <tr class="detail" id="ssh_client1"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange offered (prefers curve25519-sha256@libssh.org).</li><li>High: diffie-hellman-group-exchange-sha1 – SHA-1 and possibly weak negotiated groups.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: diffie-hellman-group1-sha1 – 1024-bit DH group with SHA-1.</li><li>High: ssh-dss – DSA: 1024-bit, removed from OpenSSH.</li><li>High: ssh-dss-cert-v01@openssh.com – DSA: 1024-bit, removed from OpenSSH.</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes192-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes256-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: 3des-cbc – 64-bit block cipher (Sweet32).</li><li>High: hmac-md5 – MD5.</li><li>High: hmac-md5-96 – MD5.</li><li>Low: ssh-rsa – accepts RSA host keys signed with SHA-1.</li><li>Low: ssh-rsa-cert-v01@openssh.com – accepts RSA host keys signed with SHA-1.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>paramiko_3.4.0: older Paramiko releases have no post-quantum key exchange. Upgrade Paramiko (recent releases prefer mlkem768x25519-sha256) or use the system OpenSSH client.</li><li>These are Paramiko&#x27;s built-in fallbacks. To refuse them, pass disabled_algorithms={&#x27;ciphers&#x27;: [...], &#x27;macs&#x27;: [...], &#x27;kex&#x27;: [...]} to SSHClient.connect()/Transport.</li></ul>
+              <div class="muted small">Source: ssh_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('ssh_client2')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">vm · OpenSSH · legacybox<div class="muted mono">OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</div></td>
+              <td class="mono">prefers curve25519-sha256</td><td><span class="sev high">2 high</span></td></tr>
+              <tr class="detail" id="ssh_client2"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Supports sntrup761x25519-sha512@openssh.com but prefers classical curve25519-sha256. Sessions stay classical even with PQ-ready servers.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: hmac-md5 – MD5.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Move the PQ algorithm to the front of KexAlgorithms in the &#x27;Host legacybox&#x27; block of the SSH config:  KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256</li><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 cannot do ML-KEM. Upgrade the OpenSSH client to 9.9+ (10.0+ for it as the default).</li><li>Remove the high-severity algorithms from the client&#x27;s configuration unless an old server still needs them.</li></ul>
+              <div class="muted small">Source: vm_ssh_clients.json</div></div></div></td></tr><tr class="row" onclick="t('ssh_client3')"><td><span class="badge partial">Partial</span></td>
+              <td class="strong">lab-loopback (127.0.0.1) · OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 · 2× · last 2026-12-06 22:29<div class="muted mono">OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</div></td>
+              <td class="mono">prefers sntrup761x25519-sha512@openssh.com</td><td><span class="sev low">4 low</span></td></tr>
+              <tr class="detail" id="ssh_client3"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Prefers sntrup761x25519-sha512@openssh.com: post-quantum hybrid, but not the NIST-standardised ML-KEM.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 cannot do ML-KEM. Upgrade the OpenSSH client to 9.9+ (10.0+ for it as the default).</li></ul>
+              <div class="muted small">Source: ssh_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('ssh_client4')"><td><span class="badge partial">Partial</span></td>
+              <td class="strong">lab-loopback (127.0.0.1) · PuTTY_Release_0.81 · 1× · last 2026-12-06 22:29<div class="muted mono">PuTTY_Release_0.81</div></td>
+              <td class="mono">prefers sntrup761x25519-sha512@openssh.com</td><td><span class="sev high">17 high</span> <span class="sev low">5 low</span></td></tr>
+              <tr class="detail" id="ssh_client4"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Prefers sntrup761x25519-sha512@openssh.com: post-quantum hybrid, but not the NIST-standardised ML-KEM.</li><li>High: diffie-hellman-group-exchange-sha1 – SHA-1 and possibly weak negotiated groups.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: rsa1024-sha1 – 1024-bit RSA with SHA-1.</li><li>High: diffie-hellman-group1-sha1 – 1024-bit DH group with SHA-1.</li><li>High: ssh-dss – DSA: 1024-bit, removed from OpenSSH.</li><li>High: aes256-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: rijndael-cbc@lysator.liu.se – CBC mode (plaintext-recovery attacks).</li><li>High: aes192-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: 3des-ctr – 64-bit block cipher (Sweet32).</li><li>High: 3des-cbc – 64-bit block cipher (Sweet32).</li><li>High: blowfish-ctr – 64-bit block cipher.</li><li>High: blowfish-cbc – 64-bit block cipher.</li><li>High: arcfour256 – RC4 is broken.</li><li>High: arcfour128 – RC4 is broken.</li><li>High: hmac-md5 – MD5.</li><li>High: hmac-md5-etm@openssh.com – MD5.</li><li>Low: ssh-rsa – accepts RSA host keys signed with SHA-1.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Upgrade PuTTY (0.83+ supports mlkem768x25519-sha256) and check the KEX preference order in its settings.</li><li>Remove the high-severity algorithms from the client&#x27;s configuration unless an old server still needs them.</li></ul>
+              <div class="muted small">Source: ssh_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('ssh_client5')"><td><span class="badge partial">Partial</span></td>
+              <td class="strong">vm · OpenSSH · default (all hosts)<div class="muted mono">OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</div></td>
+              <td class="mono">prefers sntrup761x25519-sha512@openssh.com</td><td><span class="sev low">4 low</span></td></tr>
+              <tr class="detail" id="ssh_client5"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Prefers sntrup761x25519-sha512@openssh.com: post-quantum hybrid, but not the NIST-standardised ML-KEM.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 cannot do ML-KEM. Upgrade the OpenSSH client to 9.9+ (10.0+ for it as the default).</li></ul>
+              <div class="muted small">Source: vm_ssh_clients.json</div></div></div></td></tr><tr class="row" onclick="t('ssh_client6')"><td><span class="badge partial">Partial</span></td>
+              <td class="strong">vm · OpenSSH · live test (default settings)<div class="muted mono">OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</div></td>
+              <td class="mono">prefers sntrup761x25519-sha512@openssh.com</td><td><span class="sev low">4 low</span></td></tr>
+              <tr class="detail" id="ssh_client6"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Prefers sntrup761x25519-sha512@openssh.com: post-quantum hybrid, but not the NIST-standardised ML-KEM.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 cannot do ML-KEM. Upgrade the OpenSSH client to 9.9+ (10.0+ for it as the default).</li></ul>
+              <div class="muted small">Source: vm_ssh_clients.json</div></div></div></td></tr><tr class="row" onclick="t('ssh_client7')"><td><span class="badge partial">Partial</span></td>
+              <td class="strong">vm · PuTTY plink · live test (default settings)<div class="muted mono">PuTTY_Release_0.81</div></td>
+              <td class="mono">prefers sntrup761x25519-sha512@openssh.com</td><td><span class="sev high">17 high</span> <span class="sev low">5 low</span></td></tr>
+              <tr class="detail" id="ssh_client7"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Prefers sntrup761x25519-sha512@openssh.com: post-quantum hybrid, but not the NIST-standardised ML-KEM.</li><li>High: diffie-hellman-group-exchange-sha1 – SHA-1 and possibly weak negotiated groups.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: rsa1024-sha1 – 1024-bit RSA with SHA-1.</li><li>High: diffie-hellman-group1-sha1 – 1024-bit DH group with SHA-1.</li><li>High: ssh-dss – DSA: 1024-bit, removed from OpenSSH.</li><li>High: aes256-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: rijndael-cbc@lysator.liu.se – CBC mode (plaintext-recovery attacks).</li><li>High: aes192-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: 3des-ctr – 64-bit block cipher (Sweet32).</li><li>High: 3des-cbc – 64-bit block cipher (Sweet32).</li><li>High: blowfish-ctr – 64-bit block cipher.</li><li>High: blowfish-cbc – 64-bit block cipher.</li><li>High: arcfour256 – RC4 is broken.</li><li>High: arcfour128 – RC4 is broken.</li><li>High: hmac-md5 – MD5.</li><li>High: hmac-md5-etm@openssh.com – MD5.</li><li>Low: ssh-rsa – accepts RSA host keys signed with SHA-1.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Upgrade PuTTY (0.83+ supports mlkem768x25519-sha256) and check the KEX preference order in its settings.</li><li>Remove the high-severity algorithms from the client&#x27;s configuration unless an old server still needs them.</li></ul>
+              <div class="muted small">Source: vm_ssh_clients.json</div></div></div></td></tr><tr class="row" onclick="t('ssh_client8')"><td><span class="badge error">Unassessed</span></td>
+              <td class="strong">lab-loopback (127.0.0.1) · (no SSH handshake) · 1× · last 2026-12-06 22:29<div class="muted mono"></div></td>
+              <td class="mono">ConnectionError: connection closed before SSH identification</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="ssh_client8"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>ConnectionError: connection closed before SSH identification</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Probably a port scan, health check or non-SSH client. Ignore unless you expected a real client from this address.</li></ul>
+              <div class="muted small">Source: ssh_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('ssh_client9')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">lab-loopback (127.0.0.1) · paramiko_5.1.0 · 1× · last 2026-12-06 22:29<div class="muted mono">paramiko_5.1.0</div></td>
+              <td class="mono">prefers mlkem768x25519-sha256</td><td><span class="sev high">6 high</span> <span class="sev low">2 low</span></td></tr>
+              <tr class="detail" id="ssh_client9"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Prefers mlkem768x25519-sha256 (ML-KEM hybrid).</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes192-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes256-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: 3des-cbc – 64-bit block cipher (Sweet32).</li><li>High: hmac-md5 – MD5.</li><li>High: hmac-md5-96 – MD5.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>These are Paramiko&#x27;s built-in fallbacks. To refuse them, pass disabled_algorithms={&#x27;ciphers&#x27;: [...], &#x27;macs&#x27;: [...], &#x27;kex&#x27;: [...]} to SSHClient.connect()/Transport.</li></ul>
+              <div class="muted small">Source: ssh_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('ssh_client10')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">vm · AsyncSSH 2.24.2 (Python 3.13.18) · live test (default settings)<div class="muted mono">AsyncSSH_2.24.2</div></td>
+              <td class="mono">prefers mlkem768x25519-sha256</td><td><span class="sev high">1 high</span> <span class="sev low">6 low</span></td></tr>
+              <tr class="detail" id="ssh_client10"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Prefers mlkem768x25519-sha256 (ML-KEM hybrid).</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>Low: ssh-rsa-cert-v01@openssh.com – accepts RSA host keys signed with SHA-1.</li><li>Low: ssh-rsa – accepts RSA host keys signed with SHA-1.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>These are AsyncSSH fallbacks. Restrict them with the kex_algs, encryption_algs and mac_algs options of asyncssh.connect().</li></ul>
+              <div class="muted small">Source: vm_ssh_clients.json</div></div></div></td></tr><tr class="row" onclick="t('ssh_client11')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">vm · Paramiko 5.1.0 (Python 3.13.18) · live test (default settings)<div class="muted mono">paramiko_5.1.0</div></td>
+              <td class="mono">prefers mlkem768x25519-sha256</td><td><span class="sev high">6 high</span> <span class="sev low">2 low</span></td></tr>
+              <tr class="detail" id="ssh_client11"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Prefers mlkem768x25519-sha256 (ML-KEM hybrid).</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes192-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes256-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: 3des-cbc – 64-bit block cipher (Sweet32).</li><li>High: hmac-md5 – MD5.</li><li>High: hmac-md5-96 – MD5.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>These are Paramiko&#x27;s built-in fallbacks. To refuse them, pass disabled_algorithms={&#x27;ciphers&#x27;: [...], &#x27;macs&#x27;: [...], &#x27;kex&#x27;: [...]} to SSHClient.connect()/Transport.</li></ul>
+              <div class="muted small">Source: vm_ssh_clients.json</div></div></div></td></tr></tbody></table><h2>TLS services <span class="muted">(15)</span></h2>
+          <table><thead><tr><th>Status</th><th>Asset</th><th>Key exchange</th><th>Other issues</th></tr></thead>
+          <tbody><tr class="row" onclick="t('tls_server0')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">ftp://127.0.0.1:21<div class="muted mono">(vsFTPd 3.0.5)</div></td>
+              <td class="mono">TLS 1.3 secp256r1</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server0"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical secp256r1.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>This service: It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server1')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">imap://127.0.0.1:143<div class="muted mono">Dovecot (Ubuntu) ready.</div></td>
+              <td class="mono">TLS 1.3 x25519</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server1"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical x25519.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Dovecot: It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default. In Dovecot the setting is ssl_curve_list.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server2')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">imaps://127.0.0.1:993<div class="muted mono"></div></td>
+              <td class="mono">TLS 1.3 x25519</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server2"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical x25519.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>This service: It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server3')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">ldap://127.0.0.1:389<div class="muted mono"></div></td>
+              <td class="mono">TLS 1.3 x25519</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server3"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical x25519.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>LDAP (OpenLDAP/AD): It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default. Active Directory uses Schannel: check Microsoft&#x27;s guidance.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server4')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">mysql://127.0.0.1:3306<div class="muted mono">MySQL protocol, server 5.5.5-10.11.14-MariaDB-0ubuntu0.24.04.1</div></td>
+              <td class="mono">TLS 1.3 x25519</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server4"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical x25519.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>MySQL/MariaDB: It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default. Check the server&#x27;s TLS group/curve options for your version.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server5')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">pop3://127.0.0.1:110<div class="muted mono">Dovecot (Ubuntu) ready.</div></td>
+              <td class="mono">TLS 1.3 x25519</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server5"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical x25519.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Dovecot: It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default. In Dovecot the setting is ssl_curve_list.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server6')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">pop3s://127.0.0.1:995<div class="muted mono"></div></td>
+              <td class="mono">TLS 1.3 x25519</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server6"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical x25519.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>This service: It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server7')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">postgres://127.0.0.1:5432<div class="muted mono"></div></td>
+              <td class="mono">TLS 1.3 secp256r1</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server7"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical secp256r1.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>PostgreSQL: It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default. In PostgreSQL the setting is ssl_groups (ssl_ecdh_curve before v18).</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server8')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">smtp://127.0.0.1:25<div class="muted mono">vm ESMTP Postfix (Ubuntu)</div></td>
+              <td class="mono">TLS 1.3 x25519</td><td><span class="sev high">2 high</span> <span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server8"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A modern client negotiates classical x25519.</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>High: TLS 1.0 enabled – deprecated protocol (RFC 8996).</li><li>High: TLS 1.1 enabled – deprecated protocol (RFC 8996).</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Postfix: It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its curve/group setting includes X25519MLKEM768, or is left at the library default. In Postfix the setting is tls_eecdh_auto_curves.</li><li>Disable TLS 1.0 and 1.1.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server9')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">smtp://127.0.0.1:2525<div class="muted mono"></div></td>
+              <td class="mono">no TLS: STARTTLS not offered</td><td><span class="sev high">1 high</span></td></tr>
+              <tr class="detail" id="tls_server9"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>The service answered but offers no TLS: STARTTLS not offered. Traffic is sent in plaintext unless something else (e.g. a VPN) protects it.</li><li>High: No TLS – STARTTLS not offered.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Enable TLS (STARTTLS) on this service and require it, then enable X25519MLKEM768.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server10')"><td><span class="badge partial">Partial</span></td>
+              <td class="strong">127.0.0.1:8445<div class="muted mono"></div></td>
+              <td class="mono">TLS 1.3 x25519</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server10"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Supports X25519MLKEM768, but a modern browser offering X25519MLKEM768 and X25519 gets classical x25519. The server prefers classical groups.</li><li>Certificate uses classical ECDSA P-256 / ecdsa-with-SHA256. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – self-signed certificate.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Put X25519MLKEM768 first in the server&#x27;s group/curve preference list (e.g. nginx: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;).</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server11')"><td><span class="badge error">Unassessed</span></td>
+              <td class="strong">rdp://127.0.0.1:3389<div class="muted mono"></div></td>
+              <td class="mono">connection refused</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_server11"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>connection refused</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Check that the host is up, that RDP listens on this port, and that a firewall or WAF isn&#x27;t blocking the scanner.</li></ul>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server12')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">127.0.0.1:8444<div class="muted mono"></div></td>
+              <td class="mono">TLS 1.3 X25519MLKEM768</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server12"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>A modern browser negotiates X25519MLKEM768 (hybrid ML-KEM).</li><li>Certificate uses classical ECDSA P-256 / ecdsa-with-SHA256. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – self-signed certificate.</li></ul></div>
+              <div>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server13')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">imap://127.0.0.1:1143<div class="muted mono">Dovecot (Ubuntu) ready.</div></td>
+              <td class="mono">TLS 1.3 X25519MLKEM768</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server13"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>A modern client negotiates X25519MLKEM768 (hybrid ML-KEM).</li><li>Certificate uses classical RSA 2048 / sha256WithRSA. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – IP address mismatch, certificate is not valid for &#x27;127.0.0.1&#x27;..</li></ul></div>
+              <div>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr><tr class="row" onclick="t('tls_server14')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">localhost:8443<div class="muted mono">Caddy</div></td>
+              <td class="mono">TLS 1.3 X25519MLKEM768</td><td><span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="tls_server14"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>A modern browser negotiates X25519MLKEM768 (hybrid ML-KEM).</li><li>Certificate uses classical ECDSA P-256 / ecdsa-with-SHA256. That&#x27;s expected: post-quantum certificates aren&#x27;t available in the public WebPKI yet.</li><li>Low: Certificate not trusted by this machine – self-signed certificate.</li></ul></div>
+              <div>
+              <div class="muted small">Source: tls_services.json</div></div></div></td></tr></tbody></table><h2>TLS clients <span class="muted">(13)</span></h2>
+          <table><thead><tr><th>Status</th><th>Asset</th><th>Key exchange</th><th>Other issues</th></tr></thead>
+          <tbody><tr class="row" onclick="t('tls_client0')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">127.0.0.1 · curl 8.5.0 · 1× · last 2026-12-06 22:39<div class="muted mono">curl/8.5.0</div></td>
+              <td class="mono">key shares: x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client0"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Classical key exchange only (offers x25519, secp256r1, x448, secp521r1, secp384r1, ffdhe2048).</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>This client uses OpenSSL older than 3.5 (or a build without ML-KEM). OpenSSL 3.5+ offers X25519MLKEM768 with a key share by default: upgrade the OS/runtime, or use a build linked against OpenSSL 3.5+.</li></ul>
+              <div class="muted small">Source: tls_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('tls_client1')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">127.0.0.1 · unknown TLS client (no HTTP request) · 1× · last 2026-12-06 22:39<div class="muted mono"></div></td>
+              <td class="mono">key shares: x25519, secp256r1</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client1"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Classical key exchange only (offers x25519, secp256r1, secp384r1, secp521r1, x448, ffdhe2048).</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Upgrade this client or its TLS library to a version that offers X25519MLKEM768.</li></ul>
+              <div class="muted small">Source: tls_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('tls_client2')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">vm · curl · live test (default settings)<div class="muted mono">curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3.1.zlib-ng</div></td>
+              <td class="mono">key shares: x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client2"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Classical key exchange only (offers x25519, secp256r1, x448, secp521r1, secp384r1, ffdhe2048).</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>This client uses OpenSSL older than 3.5 (or a build without ML-KEM). OpenSSL 3.5+ offers X25519MLKEM768 with a key share by default: upgrade the OS/runtime, or use a build linked against OpenSSL 3.5+.</li></ul>
+              <div class="muted small">Source: vm_tls_clients.json</div></div></div></td></tr><tr class="row" onclick="t('tls_client3')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">vm · Java (default SSLSocketFactory) · live test (default settings)<div class="muted mono">openjdk version &quot;21.0.13.1&quot; 2026-11-17</div></td>
+              <td class="mono">key shares: x25519, secp256r1</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client3"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Classical key exchange only (offers x25519, secp256r1, secp384r1, secp521r1, x448, ffdhe2048).</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Java&#x27;s TLS stack only offers hybrid ML-KEM in recent releases: check your JDK vendor&#x27;s release notes for X25519MLKEM768 support and upgrade.</li></ul>
+              <div class="muted small">Source: vm_tls_clients.json</div></div></div></td></tr><tr class="row" onclick="t('tls_client4')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">vm · wget · live test (default settings)<div class="muted mono">GNU Wget 1.21.4 built on linux-gnu.</div></td>
+              <td class="mono">key shares: x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client4"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Classical key exchange only (offers x25519, secp256r1, x448, secp521r1, secp384r1, ffdhe2048).</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>This client uses OpenSSL older than 3.5 (or a build without ML-KEM). OpenSSL 3.5+ offers X25519MLKEM768 with a key share by default: upgrade the OS/runtime, or use a build linked against OpenSSL 3.5+.</li></ul>
+              <div class="muted small">Source: vm_tls_clients.json</div></div></div></td></tr><tr class="row" onclick="t('tls_client5')"><td><span class="badge error">Unassessed</span></td>
+              <td class="strong">127.0.0.1 · (no TLS ClientHello) · 1× · last 2026-12-06 22:39<div class="muted mono"></div></td>
+              <td class="mono">ValueError: not a TLS ClientHello (plain HTTP or another protocol?)</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client5"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>ValueError: not a TLS ClientHello (plain HTTP or another protocol?)</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Probably plain HTTP, a port scan or a health check. Ignore unless you expected a real client from this address.</li></ul>
+              <div class="muted small">Source: tls_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('tls_client6')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">127.0.0.1 · Chrome 158 on Linux · 4× · last 2026-12-06 22:39<div class="muted mono">Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessC</div></td>
+              <td class="mono">key shares: X25519MLKEM768, x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client6"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul></div>
+              <div>
+              <div class="muted small">Source: tls_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('tls_client7')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">127.0.0.1 · Python urllib 3.13 · 2× · last 2026-12-06 22:39<div class="muted mono">Python-urllib/3.13</div></td>
+              <td class="mono">key shares: X25519MLKEM768, x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client7"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul></div>
+              <div>
+              <div class="muted small">Source: tls_observed.jsonl</div></div></div></td></tr><tr class="row" onclick="t('tls_client8')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">vm · Go crypto/tls (programs built with this toolchain) · live test (default settings)<div class="muted mono">go version go1.24.7 linux/amd64</div></td>
+              <td class="mono">key shares: X25519MLKEM768, x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client8"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul></div>
+              <div>
+              <div class="muted small">Source: vm_tls_clients.json</div></div></div></td></tr><tr class="row" onclick="t('tls_client9')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">vm · Google Chrome · live test (default settings)<div class="muted mono">Google Chrome for Testing 158.0.8127.88</div></td>
+              <td class="mono">key shares: X25519MLKEM768, x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client9"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul></div>
+              <div>
+              <div class="muted small">Source: vm_tls_clients.json</div></div></div></td></tr><tr class="row" onclick="t('tls_client10')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">vm · Node.js · live test (default settings)<div class="muted mono">Node v22.23.5 (OpenSSL 3.5.9)</div></td>
+              <td class="mono">key shares: X25519MLKEM768, x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client10"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul></div>
+              <div>
+              <div class="muted small">Source: vm_tls_clients.json</div></div></div></td></tr><tr class="row" onclick="t('tls_client11')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">vm · openssl s_client · live test (default settings)<div class="muted mono">OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)</div></td>
+              <td class="mono">key shares: X25519MLKEM768, x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client11"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul></div>
+              <div>
+              <div class="muted small">Source: vm_tls_clients.json</div></div></div></td></tr><tr class="row" onclick="t('tls_client12')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">vm · Python 3.13.18 ssl · live test (default settings)<div class="muted mono">OpenSSL 3.5.9 29 Sep 2026</div></td>
+              <td class="mono">key shares: X25519MLKEM768, x25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="tls_client12"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul></div>
+              <div>
+              <div class="muted small">Source: vm_tls_clients.json</div></div></div></td></tr></tbody></table><h2>IPsec/IKEv2 VPN gateways <span class="muted">(5)</span></h2>
+          <table><thead><tr><th>Status</th><th>Asset</th><th>Key exchange</th><th>Other issues</th></tr></thead>
+          <tbody><tr class="row" onclick="t('ike_gateway0')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">127.0.0.3<div class="muted mono">XAUTH, Dead Peer Detection (RFC 3706)</div></td>
+              <td class="mono">MODP-2048</td><td><span class="sev high">5 high</span> <span class="sev low">1 low</span></td></tr>
+              <tr class="detail" id="ike_gateway0"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A PQ-capable initiator gets classical MODP-2048.</li><li>Doesn&#x27;t advertise IKE_INTERMEDIATE (RFC 9242), which RFC 9370 additional key exchanges need.</li><li>The gateway started dropping probes part-way through (a per-peer limit on half-open IKE SAs). The scanner waited and retried, but later results may be incomplete. Re-run with --workers 1 --delay 10 for this gateway if anything looks missing.</li><li>The gateway software supports post-quantum preshared keys (RFC 8784 PPK). That protects only peers with a PPK configured, which the scanner can&#x27;t see, so it doesn&#x27;t change the status.</li><li>High: DH group MODP-1024 accepted – too small or deprecated (RFC 8247).</li><li>High: DH group MODP-1536 accepted – too small or deprecated (RFC 8247).</li><li>High: 3DES encryption accepted – broken.</li><li>High: MD5 PRF/integrity accepted – broken.</li><li>High: IKEv1 enabled – deprecated (RFC 9395) and has no PQ key exchange.</li><li>Low: SHA-1 PRF/integrity accepted – deprecated, but not practically broken.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Upgrade the VPN gateway to a version that supports IKEv2 multiple key exchanges (RFC 9370) with ML-KEM-768 (transform 36), and add it to the IKE proposals. Where that isn&#x27;t available yet, RFC 8784 post-quantum preshared keys are an interim option.</li><li>Disable IKEv1 once no peers depend on it.</li><li>Remove the weak DH groups and algorithms from the gateway&#x27;s proposals.</li></ul>
+              <div class="muted small">Source: ike_gateways.json</div></div></div></td></tr><tr class="row" onclick="t('ike_gateway1')"><td><span class="badge not_ready">Not ready</span></td>
+              <td class="strong">127.0.0.4<div class="muted mono"></div></td>
+              <td class="mono">Curve25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="ike_gateway1"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>No post-quantum key exchange. A PQ-capable initiator gets classical Curve25519.</li><li>Doesn&#x27;t advertise IKE_INTERMEDIATE (RFC 9242), which RFC 9370 additional key exchanges need.</li><li>The IKE daemon answers IKEv1 but rejected every proposal (NO-PROPOSAL-CHOSEN), so IKEv1 is probably disabled for unknown peers.</li><li>The gateway software supports post-quantum preshared keys (RFC 8784 PPK). That protects only peers with a PPK configured, which the scanner can&#x27;t see, so it doesn&#x27;t change the status.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Upgrade the VPN gateway to a version that supports IKEv2 multiple key exchanges (RFC 9370) with ML-KEM-768 (transform 36), and add it to the IKE proposals. Where that isn&#x27;t available yet, RFC 8784 post-quantum preshared keys are an interim option.</li></ul>
+              <div class="muted small">Source: ike_gateways.json</div></div></div></td></tr><tr class="row" onclick="t('ike_gateway2')"><td><span class="badge partial">Partial</span></td>
+              <td class="strong">127.0.0.2<div class="muted mono"></div></td>
+              <td class="mono">Curve25519</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="ike_gateway2"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>Accepts ML-KEM-768, ML-KEM-1024, but when ML-KEM is optional it chooses classical-only key exchange.</li><li>The gateway started dropping probes part-way through (a per-peer limit on half-open IKE SAs). The scanner waited and retried, but later results may be incomplete. Re-run with --workers 1 --delay 10 for this gateway if anything looks missing.</li><li>The IKE daemon answers IKEv1 but rejected every proposal (NO-PROPOSAL-CHOSEN), so IKEv1 is probably disabled for unknown peers.</li><li>The gateway software supports post-quantum preshared keys (RFC 8784 PPK). That protects only peers with a PPK configured, which the scanner can&#x27;t see, so it doesn&#x27;t change the status.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Make the ML-KEM additional key exchange preferred (or mandatory) in the gateway&#x27;s IKE proposals.</li></ul>
+              <div class="muted small">Source: ike_gateways.json</div></div></div></td></tr><tr class="row" onclick="t('ike_gateway3')"><td><span class="badge error">Unassessed</span></td>
+              <td class="strong">127.0.0.9<div class="muted mono"></div></td>
+              <td class="mono">NO_PROPOSAL_CHOSEN</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="ike_gateway3"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>The gateway answers IKEv2 but rejected every proposal offered (NO_PROPOSAL_CHOSEN), so its PQ support can&#x27;t be assessed from here. It may only accept specific peers (by IP) or algorithms the scanner doesn&#x27;t offer.</li><li>The IKE daemon answers IKEv1 but rejected every proposal (NO-PROPOSAL-CHOSEN), so IKEv1 is probably disabled for unknown peers.</li></ul></div>
+              <div><h4>Recommended actions</h4><ul><li>Scan from an address the gateway accepts as a peer, or check its IKE proposal configuration directly.</li></ul>
+              <div class="muted small">Source: ike_gateways.json</div></div></div></td></tr><tr class="row" onclick="t('ike_gateway4')"><td><span class="badge ready">PQ ready</span></td>
+              <td class="strong">127.0.0.1<div class="muted mono"></div></td>
+              <td class="mono">Curve25519 + ML-KEM-768</td><td><span class="muted">—</span></td></tr>
+              <tr class="detail" id="ike_gateway4"><td colspan="4"><div class="cols"><div><h4>Findings</h4><ul><li>A PQ-capable initiator negotiates Curve25519 + ML-KEM-768 (hybrid ML-KEM).</li><li>The IKE daemon answers IKEv1 but rejected every proposal (NO-PROPOSAL-CHOSEN), so IKEv1 is probably disabled for unknown peers.</li><li>The gateway software supports post-quantum preshared keys (RFC 8784 PPK). That protects only peers with a PPK configured, which the scanner can&#x27;t see, so it doesn&#x27;t change the status.</li></ul></div>
+              <div>
+              <div class="muted small">Source: ike_gateways.json</div></div></div></td></tr></tbody></table>
+
+  <h2>Key-exchange inventory</h2>
+  <table><thead><tr><th>Algorithm</th><th>Family</th><th>Quantum</th><th>Assets offering</th>
+    <th>Assets using</th></tr></thead><tbody><tr><td class="mono">X25519MLKEM768</td><td>hybrid ML-KEM</td>
+            <td><span class="chip pq">post-quantum</span></td>
+            <td class="num">14</td><td class="num">13</td></tr><tr><td class="mono">sntrup761x25519-sha512</td><td>hybrid NTRU Prime</td>
+            <td><span class="chip pq">post-quantum</span></td>
+            <td class="num">8</td><td class="num">6</td></tr><tr><td class="mono">ML-KEM-768</td><td>ML-KEM</td>
+            <td><span class="chip pq">post-quantum</span></td>
+            <td class="num">2</td><td class="num">1</td></tr><tr><td class="mono">ML-KEM-1024</td><td>ML-KEM</td>
+            <td><span class="chip pq">post-quantum</span></td>
+            <td class="num">1</td><td class="num">0</td></tr><tr><td class="mono">SecP256r1MLKEM768</td><td>hybrid ML-KEM</td>
+            <td><span class="chip pq">post-quantum</span></td>
+            <td class="num">1</td><td class="num">0</td></tr><tr><td class="mono">SecP384r1MLKEM1024</td><td>hybrid ML-KEM</td>
+            <td><span class="chip pq">post-quantum</span></td>
+            <td class="num">1</td><td class="num">0</td></tr><tr><td class="mono">X25519</td><td>ECDH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">35</td><td class="num">18</td></tr><tr><td class="mono">ECDH-P256</td><td>ECDH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">24</td><td class="num">2</td></tr><tr><td class="mono">FFDH-2048</td><td>finite-field DH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">21</td><td class="num">1</td></tr><tr><td class="mono">ECDH-P384</td><td>ECDH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">22</td><td class="num">0</td></tr><tr><td class="mono">ECDH-P521</td><td>ECDH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">20</td><td class="num">0</td></tr><tr><td class="mono">FFDH-4096</td><td>finite-field DH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">15</td><td class="num">0</td></tr><tr><td class="mono">X448</td><td>ECDH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">12</td><td class="num">0</td></tr><tr><td class="mono">FFDH-3072</td><td>finite-field DH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">12</td><td class="num">0</td></tr><tr><td class="mono">FFDH-GEX</td><td>finite-field DH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">10</td><td class="num">0</td></tr><tr><td class="mono">FFDH-8192</td><td>finite-field DH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">7</td><td class="num">0</td></tr><tr><td class="mono">ffdhe6144</td><td>other</td>
+            <td>—</td>
+            <td class="num">5</td><td class="num">0</td></tr><tr><td class="mono">ffdhe8192</td><td>other</td>
+            <td>—</td>
+            <td class="num">5</td><td class="num">0</td></tr><tr><td class="mono">FFDH-1024</td><td>finite-field DH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">4</td><td class="num">0</td></tr><tr><td class="mono">diffie-hellman-group17-sha512</td><td>other</td>
+            <td>—</td>
+            <td class="num">3</td><td class="num">0</td></tr><tr><td class="mono">rsa2048-sha256</td><td>other</td>
+            <td>—</td>
+            <td class="num">2</td><td class="num">0</td></tr><tr><td class="mono">rsa1024-sha1</td><td>other</td>
+            <td>—</td>
+            <td class="num">2</td><td class="num">0</td></tr><tr><td class="mono">FFDH-1536</td><td>finite-field DH</td>
+            <td><span class="chip vuln">quantum-vulnerable</span></td>
+            <td class="num">1</td><td class="num">0</td></tr><tr><td class="mono">ecdh-sha2-1.3.132.0.10</td><td>other</td>
+            <td>—</td>
+            <td class="num">1</td><td class="num">0</td></tr><tr><td class="mono">diffie-hellman-group14-sha256@ssh.com</td><td>other</td>
+            <td>—</td>
+            <td class="num">1</td><td class="num">0</td></tr></tbody></table>
+  <p class="muted small">"Using" counts the algorithm a server negotiates with a modern client, or that a client prefers.
+    The full inventory (ciphers, MACs, host keys, certificates) is in the CBOM export.</p>
+
+  <h2>Certificates</h2><table><thead><tr><th>Asset</th><th>Subject</th><th>Key</th><th>Signature</th><th>Expires</th></tr></thead><tbody><tr><td>smtp://127.0.0.1:25</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>mysql://127.0.0.1:3306</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>ldap://127.0.0.1:389</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>postgres://127.0.0.1:5432</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>ftp://127.0.0.1:21</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>imap://127.0.0.1:1143</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>imap://127.0.0.1:143</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>localhost:8443</td><td>localhost</td><td class="mono">ECDSA P-256</td>
+            <td class="mono">ecdsa-with-SHA256</td><td>2027-12-06</td></tr><tr><td>pop3://127.0.0.1:110</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>imaps://127.0.0.1:993</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>pop3s://127.0.0.1:995</td><td>localhost</td><td class="mono">RSA 2048</td>
+            <td class="mono">sha256WithRSA</td><td>2036-11-22</td></tr><tr><td>127.0.0.1:8444</td><td>localhost</td><td class="mono">ECDSA P-256</td>
+            <td class="mono">ecdsa-with-SHA256</td><td>2027-12-06</td></tr><tr><td>127.0.0.1:8445</td><td>localhost</td><td class="mono">ECDSA P-256</td>
+            <td class="mono">ecdsa-with-SHA256</td><td>2027-12-06</td></tr></tbody></table><p class="muted small">Every current certificate uses quantum-vulnerable signatures (RSA/ECDSA). That is expected until post-quantum (ML-DSA) certificates are supported by the CAs and clients you depend on. Track these for the later signature migration.</p>
+
+  <h2>Scope and method</h2>
+  <ul class="small"><li><code>ike_gateways.json</code> <span class='muted'>(ikev2_pqc_scan, 5 asset(s))</span></li><li><code>ssh_servers.json</code> <span class='muted'>(ssh_pqc_scan, 2 asset(s))</span></li><li><code>tls_services.json</code> <span class='muted'>(tls_pqc_scan, 15 asset(s))</span></li><li><code>vm_ssh_clients.json</code> <span class='muted'>(ssh_client_check, 6 asset(s))</span></li><li><code>vm_tls_clients.json</code> <span class='muted'>(tls_client_check, 8 asset(s))</span></li><li><code>ssh_observed.jsonl</code> <span class='muted'>(ssh_collector, 6 asset(s))</span></li><li><code>tls_observed.jsonl</code> <span class='muted'>(tls_collector, 5 asset(s))</span></li></ul>
+  <p class="note">Endpoints are rated on post-quantum <b>key exchange</b>, which protects against "harvest now, decrypt
+    later". A connection is protected only when both ends support it, and for clients and servers the rating reflects
+    default behaviour with a modern peer. Results show what was reachable from where each tool ran. Load balancers,
+    CDNs, proxies and firewalls can answer instead of the server behind them. Click any row for findings and fixes.</p>
+</div>
+<script>function t(id){document.getElementById(id).classList.toggle('open')}</script>
+</body></html>

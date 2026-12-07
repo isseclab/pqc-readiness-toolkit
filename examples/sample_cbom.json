@@ -1,0 +1,6121 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:7b9c6d91-5d78-4691-9eb5-5387131859a9",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-07T01:45:52+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "pqc-readiness-toolkit",
+          "version": "1.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "assessment",
+      "name": "PQC readiness assessment - Example Corp (lab test)"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:X25519",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ML-KEM-768",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "768",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3,
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ML-KEM"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:AES-256-GCM",
+      "name": "AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:HMAC-SHA2-384",
+      "name": "HMAC-SHA2-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ike_gateway:127.0.0.1-0",
+      "name": "IKE \u00b7 127.0.0.1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/algorithm:AES-256-GCM"
+            ],
+            "prf": [
+              "crypto/algorithm:HMAC-SHA2-384"
+            ],
+            "ke": [
+              "crypto/algorithm:X25519",
+              "crypto/algorithm:ML-KEM-768"
+            ]
+          },
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ML-KEM-768",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:HMAC-SHA2-384"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "IPsec/IKEv2 VPN gateways"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "Curve25519 + ML-KEM-768"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:500"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "ML-KEM-768"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ML-KEM-1024",
+      "name": "ML-KEM-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "1024",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ML-KEM"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ike_gateway:127.0.0.2-1",
+      "name": "IKE \u00b7 127.0.0.2",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/algorithm:AES-256-GCM"
+            ],
+            "prf": [
+              "crypto/algorithm:HMAC-SHA2-384"
+            ],
+            "ke": [
+              "crypto/algorithm:X25519",
+              "crypto/algorithm:ML-KEM-768",
+              "crypto/algorithm:ML-KEM-1024"
+            ]
+          },
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ML-KEM-768",
+            "crypto/algorithm:ML-KEM-1024",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:HMAC-SHA2-384"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "IPsec/IKEv2 VPN gateways"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Partial"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "Curve25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.2:500"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "Curve25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:FFDH-2048",
+      "name": "FFDH-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "2048",
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "finite-field DH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:FFDH-1024",
+      "name": "FFDH-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "1024",
+          "classicalSecurityLevel": 80,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "finite-field DH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:FFDH-1536",
+      "name": "FFDH-1536",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "1536",
+          "classicalSecurityLevel": 96,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "finite-field DH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:AES-CBC-256",
+      "name": "AES-CBC-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:HMAC-SHA2-256",
+      "name": "HMAC-SHA2-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:HMAC-SHA2-256-128",
+      "name": "HMAC-SHA2-256-128",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ike_gateway:127.0.0.3-2",
+      "name": "IKE \u00b7 127.0.0.3",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/algorithm:AES-CBC-256"
+            ],
+            "prf": [
+              "crypto/algorithm:HMAC-SHA2-256"
+            ],
+            "integ": [
+              "crypto/algorithm:HMAC-SHA2-256-128"
+            ],
+            "ke": [
+              "crypto/algorithm:FFDH-2048",
+              "crypto/algorithm:FFDH-1024",
+              "crypto/algorithm:FFDH-1536"
+            ]
+          },
+          "cryptoRefArray": [
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-1024",
+            "crypto/algorithm:FFDH-1536",
+            "crypto/algorithm:AES-CBC-256",
+            "crypto/algorithm:HMAC-SHA2-256",
+            "crypto/algorithm:HMAC-SHA2-256-128"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "IPsec/IKEv2 VPN gateways"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "MODP-2048"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.3:500"
+        },
+        {
+          "name": "pqc:software",
+          "value": "XAUTH, Dead Peer Detection (RFC 3706)"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "MODP-2048"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ike_gateway:127.0.0.4-3",
+      "name": "IKE \u00b7 127.0.0.4",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/algorithm:AES-256-GCM"
+            ],
+            "prf": [
+              "crypto/algorithm:HMAC-SHA2-384"
+            ],
+            "ke": [
+              "crypto/algorithm:X25519"
+            ]
+          },
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:HMAC-SHA2-384"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "IPsec/IKEv2 VPN gateways"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "Curve25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.4:500"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "Curve25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ike_gateway:127.0.0.9-4",
+      "name": "IKE \u00b7 127.0.0.9",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "IPsec/IKEv2 VPN gateways"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Unassessed"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "NO_PROPOSAL_CHOSEN"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.9:500"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_server:127.0.0.1:2299-5",
+      "name": "SSH \u00b7 127.0.0.1:2299",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH servers"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Unassessed"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "connection refused"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:2299"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:sntrup761x25519-sha512",
+      "name": "sntrup761x25519-sha512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "761",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "hybrid NTRU Prime"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ECDH-P256",
+      "name": "ECDH-P256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ECDH-P384",
+      "name": "ECDH-P384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ECDH-P521",
+      "name": "ECDH-P521",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:FFDH-GEX",
+      "name": "FFDH-GEX",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "finite-field DH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:FFDH-4096",
+      "name": "FFDH-4096",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "4096",
+          "classicalSecurityLevel": 152,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "finite-field DH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:FFDH-8192",
+      "name": "FFDH-8192",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "8192",
+          "classicalSecurityLevel": 200,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "finite-field DH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:RSA-SHA2",
+      "name": "RSA-SHA2",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ECDSA-P256",
+      "name": "ECDSA-P256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:Ed25519",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ChaCha20-Poly1305",
+      "name": "ChaCha20-Poly1305",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:aes128-ctr",
+      "name": "aes128-ctr",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "128",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:aes192-ctr",
+      "name": "aes192-ctr",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "192",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:aes256-ctr",
+      "name": "aes256-ctr",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:AES-128-GCM",
+      "name": "AES-128-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "parameterSetIdentifier": "128",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:umac-64-etm@openssh.com",
+      "name": "umac-64-etm@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "UMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:umac-128-etm@openssh.com",
+      "name": "umac-128-etm@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "UMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+      "name": "hmac-sha2-256-etm@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+      "name": "hmac-sha2-512-etm@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha1-etm@openssh.com",
+      "name": "hmac-sha1-etm@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "160",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:umac-64@openssh.com",
+      "name": "umac-64@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "UMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:umac-128@openssh.com",
+      "name": "umac-128@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "UMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha2-256",
+      "name": "hmac-sha2-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha2-512",
+      "name": "hmac-sha2-512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha1",
+      "name": "hmac-sha1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "160",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_server:localhost:22-6",
+      "name": "SSH \u00b7 localhost:22",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:sntrup761x25519-sha512",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-8192",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:umac-64-etm@openssh.com",
+            "crypto/algorithm:umac-128-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-etm@openssh.com",
+            "crypto/algorithm:umac-64@openssh.com",
+            "crypto/algorithm:umac-128@openssh.com",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha1"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH servers"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Partial"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "offers sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "localhost:22"
+        },
+        {
+          "name": "pqc:software",
+          "value": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "sntrup761x25519-sha512@openssh.com"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:rdp://127.0.0.1:3389-7",
+      "name": "TLS \u00b7 rdp://127.0.0.1:3389",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Unassessed"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "connection refused"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:3389"
+        },
+        {
+          "name": "pqc:service",
+          "value": "rdp"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:smtp://127.0.0.1:2525-8",
+      "name": "TLS \u00b7 smtp://127.0.0.1:2525",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "no TLS: STARTTLS not offered"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:2525"
+        },
+        {
+          "name": "pqc:service",
+          "value": "smtp"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:smtp://127.0.0.1:25-9",
+      "name": "TLS \u00b7 smtp://127.0.0.1:25",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 x25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:25"
+        },
+        {
+          "name": "pqc:software",
+          "value": "vm ESMTP Postfix (Ubuntu)"
+        },
+        {
+          "name": "pqc:service",
+          "value": "smtp"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:RSA-2048",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "2048",
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:sha256WithRSA",
+      "name": "sha256WithRSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "signature"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:smtp://127.0.0.1:25-9",
+      "name": "Certificate localhost (smtp://127.0.0.1:25)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:mysql://127.0.0.1:3306-10",
+      "name": "TLS \u00b7 mysql://127.0.0.1:3306",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 x25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:3306"
+        },
+        {
+          "name": "pqc:software",
+          "value": "MySQL protocol, server 5.5.5-10.11.14-MariaDB-0ubuntu0.24.04.1"
+        },
+        {
+          "name": "pqc:service",
+          "value": "mysql"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:mysql://127.0.0.1:3306-10",
+      "name": "Certificate localhost (mysql://127.0.0.1:3306)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:ldap://127.0.0.1:389-11",
+      "name": "TLS \u00b7 ldap://127.0.0.1:389",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 x25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:389"
+        },
+        {
+          "name": "pqc:service",
+          "value": "ldap"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:ldap://127.0.0.1:389-11",
+      "name": "Certificate localhost (ldap://127.0.0.1:389)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:postgres://127.0.0.1:5432-12",
+      "name": "TLS \u00b7 postgres://127.0.0.1:5432",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:ECDH-P256"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 secp256r1"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:5432"
+        },
+        {
+          "name": "pqc:service",
+          "value": "postgres"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "secp256r1"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:postgres://127.0.0.1:5432-12",
+      "name": "Certificate localhost (postgres://127.0.0.1:5432)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:ftp://127.0.0.1:21-13",
+      "name": "TLS \u00b7 ftp://127.0.0.1:21",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:ECDH-P256"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 secp256r1"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:21"
+        },
+        {
+          "name": "pqc:software",
+          "value": "(vsFTPd 3.0.5)"
+        },
+        {
+          "name": "pqc:service",
+          "value": "ftp"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "secp256r1"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:ftp://127.0.0.1:21-13",
+      "name": "Certificate localhost (ftp://127.0.0.1:21)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:X25519MLKEM768",
+      "name": "X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "768",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 3,
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "hybrid ML-KEM"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:imap://127.0.0.1:1143-14",
+      "name": "TLS \u00b7 imap://127.0.0.1:1143",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 X25519MLKEM768"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:1143"
+        },
+        {
+          "name": "pqc:software",
+          "value": "Dovecot (Ubuntu) ready."
+        },
+        {
+          "name": "pqc:service",
+          "value": "imap"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:imap://127.0.0.1:1143-14",
+      "name": "Certificate localhost (imap://127.0.0.1:1143)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:imap://127.0.0.1:143-15",
+      "name": "TLS \u00b7 imap://127.0.0.1:143",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 x25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:143"
+        },
+        {
+          "name": "pqc:software",
+          "value": "Dovecot (Ubuntu) ready."
+        },
+        {
+          "name": "pqc:service",
+          "value": "imap"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:imap://127.0.0.1:143-15",
+      "name": "Certificate localhost (imap://127.0.0.1:143)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:localhost:8443-16",
+      "name": "TLS \u00b7 localhost:8443",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 X25519MLKEM768"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "localhost:8443"
+        },
+        {
+          "name": "pqc:software",
+          "value": "Caddy"
+        },
+        {
+          "name": "pqc:service",
+          "value": "https"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ECDSA-P-256",
+      "name": "ECDSA-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "curve": "P-256",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ecdsa-with-SHA256",
+      "name": "ecdsa-with-SHA256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "signature"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:localhost:8443-16",
+      "name": "Certificate localhost (localhost:8443)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-12-06T22:34:34+00:00",
+          "notValidAfter": "2027-12-06T22:34:34+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:ecdsa-with-SHA256",
+          "subjectPublicKeyRef": "crypto/algorithm:ECDSA-P-256",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:pop3://127.0.0.1:110-17",
+      "name": "TLS \u00b7 pop3://127.0.0.1:110",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 x25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:110"
+        },
+        {
+          "name": "pqc:software",
+          "value": "Dovecot (Ubuntu) ready."
+        },
+        {
+          "name": "pqc:service",
+          "value": "pop3"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:pop3://127.0.0.1:110-17",
+      "name": "Certificate localhost (pop3://127.0.0.1:110)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:imaps://127.0.0.1:993-18",
+      "name": "TLS \u00b7 imaps://127.0.0.1:993",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 x25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:993"
+        },
+        {
+          "name": "pqc:service",
+          "value": "imaps"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:imaps://127.0.0.1:993-18",
+      "name": "Certificate localhost (imaps://127.0.0.1:993)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:pop3s://127.0.0.1:995-19",
+      "name": "TLS \u00b7 pop3s://127.0.0.1:995",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 x25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:995"
+        },
+        {
+          "name": "pqc:service",
+          "value": "pop3s"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:pop3s://127.0.0.1:995-19",
+      "name": "Certificate localhost (pop3s://127.0.0.1:995)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-11-25T23:54:53+00:00",
+          "notValidAfter": "2036-11-22T23:54:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:sha256WithRSA",
+          "subjectPublicKeyRef": "crypto/algorithm:RSA-2048",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:127.0.0.1:8444-20",
+      "name": "TLS \u00b7 127.0.0.1:8444",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 X25519MLKEM768"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:8444"
+        },
+        {
+          "name": "pqc:service",
+          "value": "https"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:127.0.0.1:8444-20",
+      "name": "Certificate localhost (127.0.0.1:8444)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-12-06T22:34:34+00:00",
+          "notValidAfter": "2027-12-06T22:34:34+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:ecdsa-with-SHA256",
+          "subjectPublicKeyRef": "crypto/algorithm:ECDSA-P-256",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_server:127.0.0.1:8445-21",
+      "name": "TLS \u00b7 127.0.0.1:8445",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:X25519MLKEM768"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS services"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Partial"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "TLS 1.3 x25519"
+        },
+        {
+          "name": "pqc:endpoint",
+          "value": "127.0.0.1:8445"
+        },
+        {
+          "name": "pqc:service",
+          "value": "https"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate:127.0.0.1:8445-21",
+      "name": "Certificate localhost (127.0.0.1:8445)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "localhost",
+          "issuerName": "localhost",
+          "notValidBefore": "2026-12-06T22:34:34+00:00",
+          "notValidAfter": "2027-12-06T22:34:34+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm:ecdsa-with-SHA256",
+          "subjectPublicKeyRef": "crypto/algorithm:ECDSA-P-256",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ECDSA-P384",
+      "name": "ECDSA-P384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ECDSA-P521",
+      "name": "ECDSA-P521",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+      "name": "sk-ssh-ed25519-cert-v01@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "FIDO"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+      "name": "sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "FIDO"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+      "name": "sk-ssh-ed25519@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "FIDO"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+      "name": "sk-ecdsa-sha2-nistp256@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "FIDO"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:vm-OpenSSH-default-all-hosts-22",
+      "name": "SSH \u00b7 vm \u00b7 OpenSSH \u00b7 default (all hosts)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:sntrup761x25519-sha512",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-8192",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:umac-64-etm@openssh.com",
+            "crypto/algorithm:umac-128-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-etm@openssh.com",
+            "crypto/algorithm:umac-64@openssh.com",
+            "crypto/algorithm:umac-128@openssh.com",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha1"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Partial"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:software",
+          "value": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-md5",
+      "name": "hmac-md5",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "128",
+          "classicalSecurityLevel": 0,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:vm-OpenSSH-legacybox-23",
+      "name": "SSH \u00b7 vm \u00b7 OpenSSH \u00b7 legacybox",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:sntrup761x25519-sha512",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-md5"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers curve25519-sha256"
+        },
+        {
+          "name": "pqc:software",
+          "value": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "curve25519-sha256"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:vm-OpenSSH-live-test-default-settings-24",
+      "name": "SSH \u00b7 vm \u00b7 OpenSSH \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:sntrup761x25519-sha512",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-8192",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:umac-64-etm@openssh.com",
+            "crypto/algorithm:umac-128-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-etm@openssh.com",
+            "crypto/algorithm:umac-64@openssh.com",
+            "crypto/algorithm:umac-128@openssh.com",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha1"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Partial"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:software",
+          "value": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:aes128-cbc",
+      "name": "aes128-cbc",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "128",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:aes192-cbc",
+      "name": "aes192-cbc",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "192",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:aes256-cbc",
+      "name": "aes256-cbc",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:3DES",
+      "name": "3DES",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "168",
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "symmetric"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha1-96",
+      "name": "hmac-sha1-96",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "160",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-md5-96",
+      "name": "hmac-md5-96",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "128",
+          "classicalSecurityLevel": 0,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:vm-Paramiko-5.1.0-Python-3.13.18-live-test-default-settings-25",
+      "name": "SSH \u00b7 vm \u00b7 Paramiko 5.1.0 (Python 3.13.18) \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:aes128-cbc",
+            "crypto/algorithm:aes192-cbc",
+            "crypto/algorithm:aes256-cbc",
+            "crypto/algorithm:3DES",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1",
+            "crypto/algorithm:hmac-md5",
+            "crypto/algorithm:hmac-sha1-96",
+            "crypto/algorithm:hmac-md5-96"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers mlkem768x25519-sha256"
+        },
+        {
+          "name": "pqc:software",
+          "value": "paramiko_5.1.0"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "mlkem768x25519-sha256"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:SecP256r1MLKEM768",
+      "name": "SecP256r1MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "768",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 3,
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "hybrid ML-KEM"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:SecP384r1MLKEM1024",
+      "name": "SecP384r1MLKEM1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "1024",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 5,
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "hybrid ML-KEM"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:X448",
+      "name": "X448",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "classicalSecurityLevel": 224,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "ECDH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ecdh-sha2-1.3.132.0.10",
+      "name": "ecdh-sha2-1.3.132.0.10",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:FFDH-3072",
+      "name": "FFDH-3072",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "3072",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "finite-field DH"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:diffie-hellman-group17-sha512",
+      "name": "diffie-hellman-group17-sha512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:diffie-hellman-group14-sha256@ssh.com",
+      "name": "diffie-hellman-group14-sha256@ssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:RSA-SHA1",
+      "name": "RSA-SHA1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 80,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "RSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ssh-ed448-cert-v01@openssh.com",
+      "name": "ssh-ed448-cert-v01@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ecdsa-sha2-1.3.132.0.10-cert-v01@openssh.com",
+      "name": "ecdsa-sha2-1.3.132.0.10-cert-v01@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:webauthn-sk-ecdsa-sha2-nistp256@openssh.com",
+      "name": "webauthn-sk-ecdsa-sha2-nistp256@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "FIDO"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:Ed448",
+      "name": "Ed448",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "classicalSecurityLevel": 224,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ecdsa-sha2-1.3.132.0.10",
+      "name": "ecdsa-sha2-1.3.132.0.10",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha256-2@ssh.com",
+      "name": "hmac-sha256-2@ssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha224@ssh.com",
+      "name": "hmac-sha224@ssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha256@ssh.com",
+      "name": "hmac-sha256@ssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha384@ssh.com",
+      "name": "hmac-sha384@ssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha512@ssh.com",
+      "name": "hmac-sha512@ssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:vm-AsyncSSH-2.24.2-Python-3.13.18-live-test-default-settings-26",
+      "name": "SSH \u00b7 vm \u00b7 AsyncSSH 2.24.2 (Python 3.13.18) \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:SecP256r1MLKEM768",
+            "crypto/algorithm:SecP384r1MLKEM1024",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ecdh-sha2-1.3.132.0.10",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:diffie-hellman-group17-sha512",
+            "crypto/algorithm:FFDH-8192",
+            "crypto/algorithm:diffie-hellman-group14-sha256@ssh.com",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:RSA-SHA1",
+            "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ssh-ed448-cert-v01@openssh.com",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ecdsa-sha2-1.3.132.0.10-cert-v01@openssh.com",
+            "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+            "crypto/algorithm:webauthn-sk-ecdsa-sha2-nistp256@openssh.com",
+            "crypto/algorithm:Ed448",
+            "crypto/algorithm:ecdsa-sha2-1.3.132.0.10",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:umac-64-etm@openssh.com",
+            "crypto/algorithm:umac-128-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-etm@openssh.com",
+            "crypto/algorithm:umac-64@openssh.com",
+            "crypto/algorithm:umac-128@openssh.com",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha1",
+            "crypto/algorithm:hmac-sha256-2@ssh.com",
+            "crypto/algorithm:hmac-sha224@ssh.com",
+            "crypto/algorithm:hmac-sha256@ssh.com",
+            "crypto/algorithm:hmac-sha384@ssh.com",
+            "crypto/algorithm:hmac-sha512@ssh.com"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers mlkem768x25519-sha256"
+        },
+        {
+          "name": "pqc:software",
+          "value": "AsyncSSH_2.24.2"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "mlkem768x25519-sha256"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:rsa2048-sha256",
+      "name": "rsa2048-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:rsa1024-sha1",
+      "name": "rsa1024-sha1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:DSA",
+      "name": "DSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "1024",
+          "classicalSecurityLevel": 80,
+          "nistQuantumSecurityLevel": 0,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "DSA"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:rijndael-cbc@lysator.liu.se",
+      "name": "rijndael-cbc@lysator.liu.se",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:3des-ctr",
+      "name": "3des-ctr",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:blowfish-ctr",
+      "name": "blowfish-ctr",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:blowfish-cbc",
+      "name": "blowfish-cbc",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:arcfour256",
+      "name": "arcfour256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:arcfour128",
+      "name": "arcfour128",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-sha1-96-etm@openssh.com",
+      "name": "hmac-sha1-96-etm@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "160",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:hmac-md5-etm@openssh.com",
+      "name": "hmac-md5-etm@openssh.com",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "128",
+          "classicalSecurityLevel": 0,
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "HMAC"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:vm-PuTTY-plink-live-test-default-settings-27",
+      "name": "SSH \u00b7 vm \u00b7 PuTTY plink \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:sntrup761x25519-sha512",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-8192",
+            "crypto/algorithm:diffie-hellman-group17-sha512",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-3072",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:rsa2048-sha256",
+            "crypto/algorithm:rsa1024-sha1",
+            "crypto/algorithm:FFDH-1024",
+            "crypto/algorithm:Ed448",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:RSA-SHA1",
+            "crypto/algorithm:DSA",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:aes256-cbc",
+            "crypto/algorithm:rijndael-cbc@lysator.liu.se",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes192-cbc",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes128-cbc",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:3des-ctr",
+            "crypto/algorithm:3DES",
+            "crypto/algorithm:blowfish-ctr",
+            "crypto/algorithm:blowfish-cbc",
+            "crypto/algorithm:arcfour256",
+            "crypto/algorithm:arcfour128",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha1",
+            "crypto/algorithm:hmac-sha1-96",
+            "crypto/algorithm:hmac-md5",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-96-etm@openssh.com",
+            "crypto/algorithm:hmac-md5-etm@openssh.com"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Partial"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:software",
+          "value": "PuTTY_Release_0.81"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ffdhe6144",
+      "name": "ffdhe6144",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm:ffdhe8192",
+      "name": "ffdhe8192",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "other"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:family",
+          "value": "other"
+        },
+        {
+          "name": "pqc:quantumVulnerable",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:vm-curl-live-test-default-settings-28",
+      "name": "TLS \u00b7 vm \u00b7 curl \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:ffdhe6144",
+            "crypto/algorithm:ffdhe8192"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3.1.zlib-ng brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:vm-wget-live-test-default-settings-29",
+      "name": "TLS \u00b7 vm \u00b7 wget \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:ffdhe6144",
+            "crypto/algorithm:ffdhe8192"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "GNU Wget 1.21.4 built on linux-gnu."
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:vm-openssl-s_client-live-test-default-settings-30",
+      "name": "TLS \u00b7 vm \u00b7 openssl s_client \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: X25519MLKEM768, x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:vm-Python-3.13.18-ssl-live-test-default-settings-31",
+      "name": "TLS \u00b7 vm \u00b7 Python 3.13.18 ssl \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: X25519MLKEM768, x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "OpenSSL 3.5.9 29 Sep 2026"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:vm-Node.js-live-test-default-settings-32",
+      "name": "TLS \u00b7 vm \u00b7 Node.js \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: X25519MLKEM768, x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "Node v22.23.5 (OpenSSL 3.5.9)"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:vm-Java-default-SSLSocketFactory-live-test-default-settings-33",
+      "name": "TLS \u00b7 vm \u00b7 Java (default SSLSocketFactory) \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:ffdhe6144",
+            "crypto/algorithm:ffdhe8192"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: x25519, secp256r1"
+        },
+        {
+          "name": "pqc:software",
+          "value": "openjdk version \"21.0.13.1\" 2026-11-17"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:vm-Go-crypto/tls-programs-built-with-this-toolchain-live-test-default-settings-34",
+      "name": "TLS \u00b7 vm \u00b7 Go crypto/tls (programs built with this toolchain) \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: X25519MLKEM768, x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "go version go1.24.7 linux/amd64"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:vm-Google-Chrome-live-test-default-settings-35",
+      "name": "TLS \u00b7 vm \u00b7 Google Chrome \u00b7 live test (default settings)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: X25519MLKEM768, x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "Google Chrome for Testing 158.0.8127.88"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-OpenSSH_9.6p1-Ubuntu-3ubuntu13.20-2-last-2026-12-06-22:29-36",
+      "name": "SSH \u00b7 lab-loopback (127.0.0.1) \u00b7 OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 \u00b7 2\u00d7 \u00b7 last 2026-12-06 22:29",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:sntrup761x25519-sha512",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-8192",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:umac-64-etm@openssh.com",
+            "crypto/algorithm:umac-128-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-etm@openssh.com",
+            "crypto/algorithm:umac-64@openssh.com",
+            "crypto/algorithm:umac-128@openssh.com",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha1"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Partial"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:software",
+          "value": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-OpenSSH_9.6p1-Ubuntu-3ubuntu13.20-1-last-2026-12-06-22:29-37",
+      "name": "SSH \u00b7 lab-loopback (127.0.0.1) \u00b7 OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 \u00b7 1\u00d7 \u00b7 last 2026-12-06 22:29",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:sntrup761x25519-sha512",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+            "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:umac-64-etm@openssh.com",
+            "crypto/algorithm:umac-128-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-etm@openssh.com",
+            "crypto/algorithm:umac-64@openssh.com",
+            "crypto/algorithm:umac-128@openssh.com",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha1"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers curve25519-sha256"
+        },
+        {
+          "name": "pqc:software",
+          "value": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "curve25519-sha256"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-paramiko_5.1.0-1-last-2026-12-06-22:29-38",
+      "name": "SSH \u00b7 lab-loopback (127.0.0.1) \u00b7 paramiko_5.1.0 \u00b7 1\u00d7 \u00b7 last 2026-12-06 22:29",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:aes128-cbc",
+            "crypto/algorithm:aes192-cbc",
+            "crypto/algorithm:aes256-cbc",
+            "crypto/algorithm:3DES",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1",
+            "crypto/algorithm:hmac-md5",
+            "crypto/algorithm:hmac-sha1-96",
+            "crypto/algorithm:hmac-md5-96"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers mlkem768x25519-sha256"
+        },
+        {
+          "name": "pqc:software",
+          "value": "paramiko_5.1.0"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "mlkem768x25519-sha256"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-paramiko_3.4.0-1-last-2026-12-06-22:29-39",
+      "name": "SSH \u00b7 lab-loopback (127.0.0.1) \u00b7 paramiko_3.4.0 \u00b7 1\u00d7 \u00b7 last 2026-12-06 22:29",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-1024",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:RSA-SHA1",
+            "crypto/algorithm:DSA",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:aes128-cbc",
+            "crypto/algorithm:aes192-cbc",
+            "crypto/algorithm:aes256-cbc",
+            "crypto/algorithm:3DES",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1",
+            "crypto/algorithm:hmac-md5",
+            "crypto/algorithm:hmac-sha1-96",
+            "crypto/algorithm:hmac-md5-96"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers curve25519-sha256@libssh.org"
+        },
+        {
+          "name": "pqc:software",
+          "value": "paramiko_3.4.0"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "curve25519-sha256@libssh.org"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-PuTTY_Release_0.81-1-last-2026-12-06-22:29-40",
+      "name": "SSH \u00b7 lab-loopback (127.0.0.1) \u00b7 PuTTY_Release_0.81 \u00b7 1\u00d7 \u00b7 last 2026-12-06 22:29",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0",
+          "cryptoRefArray": [
+            "crypto/algorithm:sntrup761x25519-sha512",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-GEX",
+            "crypto/algorithm:FFDH-8192",
+            "crypto/algorithm:diffie-hellman-group17-sha512",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:FFDH-3072",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:rsa2048-sha256",
+            "crypto/algorithm:rsa1024-sha1",
+            "crypto/algorithm:FFDH-1024",
+            "crypto/algorithm:Ed448",
+            "crypto/algorithm:Ed25519",
+            "crypto/algorithm:ECDSA-P256",
+            "crypto/algorithm:ECDSA-P384",
+            "crypto/algorithm:ECDSA-P521",
+            "crypto/algorithm:RSA-SHA2",
+            "crypto/algorithm:RSA-SHA1",
+            "crypto/algorithm:DSA",
+            "crypto/algorithm:aes256-ctr",
+            "crypto/algorithm:aes256-cbc",
+            "crypto/algorithm:rijndael-cbc@lysator.liu.se",
+            "crypto/algorithm:aes192-ctr",
+            "crypto/algorithm:aes192-cbc",
+            "crypto/algorithm:aes128-ctr",
+            "crypto/algorithm:aes128-cbc",
+            "crypto/algorithm:ChaCha20-Poly1305",
+            "crypto/algorithm:AES-128-GCM",
+            "crypto/algorithm:AES-256-GCM",
+            "crypto/algorithm:3des-ctr",
+            "crypto/algorithm:3DES",
+            "crypto/algorithm:blowfish-ctr",
+            "crypto/algorithm:blowfish-cbc",
+            "crypto/algorithm:arcfour256",
+            "crypto/algorithm:arcfour128",
+            "crypto/algorithm:hmac-sha2-256",
+            "crypto/algorithm:hmac-sha2-512",
+            "crypto/algorithm:hmac-sha1",
+            "crypto/algorithm:hmac-sha1-96",
+            "crypto/algorithm:hmac-md5",
+            "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+            "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-etm@openssh.com",
+            "crypto/algorithm:hmac-sha1-96-etm@openssh.com",
+            "crypto/algorithm:hmac-md5-etm@openssh.com"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Partial"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "prefers sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:software",
+          "value": "PuTTY_Release_0.81"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "sntrup761x25519-sha512@openssh.com"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-no-SSH-handshake-1-last-2026-12-06-22:29-41",
+      "name": "SSH \u00b7 lab-loopback (127.0.0.1) \u00b7 (no SSH handshake) \u00b7 1\u00d7 \u00b7 last 2026-12-06 22:29",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "2.0"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "SSH clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Unassessed"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "ConnectionError: connection closed before SSH identification"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:127.0.0.1-curl-8.5.0-1-last-2026-12-06-22:39-42",
+      "name": "TLS \u00b7 127.0.0.1 \u00b7 curl 8.5.0 \u00b7 1\u00d7 \u00b7 last 2026-12-06 22:39",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:ffdhe6144",
+            "crypto/algorithm:ffdhe8192"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "curl/8.5.0"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:127.0.0.1-Python-urllib-3.13-2-last-2026-12-06-22:39-43",
+      "name": "TLS \u00b7 127.0.0.1 \u00b7 Python urllib 3.13 \u00b7 2\u00d7 \u00b7 last 2026-12-06 22:39",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: X25519MLKEM768, x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "Python-urllib/3.13"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:127.0.0.1-Chrome-158-on-Linux-4-last-2026-12-06-22:39-44",
+      "name": "TLS \u00b7 127.0.0.1 \u00b7 Chrome 158 on Linux \u00b7 4\u00d7 \u00b7 last 2026-12-06 22:39",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519MLKEM768",
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "PQ ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: X25519MLKEM768, x25519"
+        },
+        {
+          "name": "pqc:software",
+          "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:127.0.0.1-unknown-TLS-client-no-HTTP-request-1-last-2026-12-06-22:39-45",
+      "name": "TLS \u00b7 127.0.0.1 \u00b7 unknown TLS client (no HTTP request) \u00b7 1\u00d7 \u00b7 last 2026-12-06 22:39",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/algorithm:X25519",
+            "crypto/algorithm:ECDH-P256",
+            "crypto/algorithm:ECDH-P384",
+            "crypto/algorithm:ECDH-P521",
+            "crypto/algorithm:X448",
+            "crypto/algorithm:FFDH-2048",
+            "crypto/algorithm:FFDH-3072",
+            "crypto/algorithm:FFDH-4096",
+            "crypto/algorithm:ffdhe6144",
+            "crypto/algorithm:ffdhe8192"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Not ready"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "key shares: x25519, secp256r1"
+        },
+        {
+          "name": "pqc:negotiated",
+          "value": "x25519"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls_client:127.0.0.1-no-TLS-ClientHello-1-last-2026-12-06-22:39-46",
+      "name": "TLS \u00b7 127.0.0.1 \u00b7 (no TLS ClientHello) \u00b7 1\u00d7 \u00b7 last 2026-12-06 22:39",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc:category",
+          "value": "TLS clients"
+        },
+        {
+          "name": "pqc:status",
+          "value": "Unassessed"
+        },
+        {
+          "name": "pqc:summary",
+          "value": "ValueError: not a TLS ClientHello (plain HTTP or another protocol?)"
+        },
+        {
+          "name": "pqc:role",
+          "value": "client"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/protocol/ike_gateway:127.0.0.1-0",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ML-KEM-768",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:HMAC-SHA2-384"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ike_gateway:127.0.0.2-1",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ML-KEM-768",
+        "crypto/algorithm:ML-KEM-1024",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:HMAC-SHA2-384"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ike_gateway:127.0.0.3-2",
+      "dependsOn": [
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-1024",
+        "crypto/algorithm:FFDH-1536",
+        "crypto/algorithm:AES-CBC-256",
+        "crypto/algorithm:HMAC-SHA2-256",
+        "crypto/algorithm:HMAC-SHA2-256-128"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ike_gateway:127.0.0.4-3",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:HMAC-SHA2-384"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ike_gateway:127.0.0.9-4",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/protocol/ssh_server:127.0.0.1:2299-5",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/protocol/ssh_server:localhost:22-6",
+      "dependsOn": [
+        "crypto/algorithm:sntrup761x25519-sha512",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-8192",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:umac-64-etm@openssh.com",
+        "crypto/algorithm:umac-128-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-etm@openssh.com",
+        "crypto/algorithm:umac-64@openssh.com",
+        "crypto/algorithm:umac-128@openssh.com",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha1"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:rdp://127.0.0.1:3389-7",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/protocol/tls_server:smtp://127.0.0.1:2525-8",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/protocol/tls_server:smtp://127.0.0.1:25-9",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/certificate:smtp://127.0.0.1:25-9"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:smtp://127.0.0.1:25-9",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:mysql://127.0.0.1:3306-10",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/certificate:mysql://127.0.0.1:3306-10"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:mysql://127.0.0.1:3306-10",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:ldap://127.0.0.1:389-11",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/certificate:ldap://127.0.0.1:389-11"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:ldap://127.0.0.1:389-11",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:postgres://127.0.0.1:5432-12",
+      "dependsOn": [
+        "crypto/algorithm:ECDH-P256",
+        "crypto/certificate:postgres://127.0.0.1:5432-12"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:postgres://127.0.0.1:5432-12",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:ftp://127.0.0.1:21-13",
+      "dependsOn": [
+        "crypto/algorithm:ECDH-P256",
+        "crypto/certificate:ftp://127.0.0.1:21-13"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:ftp://127.0.0.1:21-13",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:imap://127.0.0.1:1143-14",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/certificate:imap://127.0.0.1:1143-14"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:imap://127.0.0.1:1143-14",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:imap://127.0.0.1:143-15",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/certificate:imap://127.0.0.1:143-15"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:imap://127.0.0.1:143-15",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:localhost:8443-16",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/certificate:localhost:8443-16"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:localhost:8443-16",
+      "dependsOn": [
+        "crypto/algorithm:ECDSA-P-256",
+        "crypto/algorithm:ecdsa-with-SHA256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:pop3://127.0.0.1:110-17",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/certificate:pop3://127.0.0.1:110-17"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:pop3://127.0.0.1:110-17",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:imaps://127.0.0.1:993-18",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/certificate:imaps://127.0.0.1:993-18"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:imaps://127.0.0.1:993-18",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:pop3s://127.0.0.1:995-19",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/certificate:pop3s://127.0.0.1:995-19"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:pop3s://127.0.0.1:995-19",
+      "dependsOn": [
+        "crypto/algorithm:RSA-2048",
+        "crypto/algorithm:sha256WithRSA"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:127.0.0.1:8444-20",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/certificate:127.0.0.1:8444-20"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:127.0.0.1:8444-20",
+      "dependsOn": [
+        "crypto/algorithm:ECDSA-P-256",
+        "crypto/algorithm:ecdsa-with-SHA256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_server:127.0.0.1:8445-21",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/certificate:127.0.0.1:8445-21"
+      ]
+    },
+    {
+      "ref": "crypto/certificate:127.0.0.1:8445-21",
+      "dependsOn": [
+        "crypto/algorithm:ECDSA-P-256",
+        "crypto/algorithm:ecdsa-with-SHA256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:vm-OpenSSH-default-all-hosts-22",
+      "dependsOn": [
+        "crypto/algorithm:sntrup761x25519-sha512",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-8192",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:umac-64-etm@openssh.com",
+        "crypto/algorithm:umac-128-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-etm@openssh.com",
+        "crypto/algorithm:umac-64@openssh.com",
+        "crypto/algorithm:umac-128@openssh.com",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha1"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:vm-OpenSSH-legacybox-23",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:sntrup761x25519-sha512",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-md5"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:vm-OpenSSH-live-test-default-settings-24",
+      "dependsOn": [
+        "crypto/algorithm:sntrup761x25519-sha512",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-8192",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:umac-64-etm@openssh.com",
+        "crypto/algorithm:umac-128-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-etm@openssh.com",
+        "crypto/algorithm:umac-64@openssh.com",
+        "crypto/algorithm:umac-128@openssh.com",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha1"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:vm-Paramiko-5.1.0-Python-3.13.18-live-test-default-settings-25",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:aes128-cbc",
+        "crypto/algorithm:aes192-cbc",
+        "crypto/algorithm:aes256-cbc",
+        "crypto/algorithm:3DES",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1",
+        "crypto/algorithm:hmac-md5",
+        "crypto/algorithm:hmac-sha1-96",
+        "crypto/algorithm:hmac-md5-96"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:vm-AsyncSSH-2.24.2-Python-3.13.18-live-test-default-settings-26",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:SecP256r1MLKEM768",
+        "crypto/algorithm:SecP384r1MLKEM1024",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ecdh-sha2-1.3.132.0.10",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:diffie-hellman-group17-sha512",
+        "crypto/algorithm:FFDH-8192",
+        "crypto/algorithm:diffie-hellman-group14-sha256@ssh.com",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:RSA-SHA1",
+        "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ssh-ed448-cert-v01@openssh.com",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ecdsa-sha2-1.3.132.0.10-cert-v01@openssh.com",
+        "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+        "crypto/algorithm:webauthn-sk-ecdsa-sha2-nistp256@openssh.com",
+        "crypto/algorithm:Ed448",
+        "crypto/algorithm:ecdsa-sha2-1.3.132.0.10",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:umac-64-etm@openssh.com",
+        "crypto/algorithm:umac-128-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-etm@openssh.com",
+        "crypto/algorithm:umac-64@openssh.com",
+        "crypto/algorithm:umac-128@openssh.com",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha1",
+        "crypto/algorithm:hmac-sha256-2@ssh.com",
+        "crypto/algorithm:hmac-sha224@ssh.com",
+        "crypto/algorithm:hmac-sha256@ssh.com",
+        "crypto/algorithm:hmac-sha384@ssh.com",
+        "crypto/algorithm:hmac-sha512@ssh.com"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:vm-PuTTY-plink-live-test-default-settings-27",
+      "dependsOn": [
+        "crypto/algorithm:sntrup761x25519-sha512",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-8192",
+        "crypto/algorithm:diffie-hellman-group17-sha512",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-3072",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:rsa2048-sha256",
+        "crypto/algorithm:rsa1024-sha1",
+        "crypto/algorithm:FFDH-1024",
+        "crypto/algorithm:Ed448",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:RSA-SHA1",
+        "crypto/algorithm:DSA",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:aes256-cbc",
+        "crypto/algorithm:rijndael-cbc@lysator.liu.se",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes192-cbc",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes128-cbc",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:3des-ctr",
+        "crypto/algorithm:3DES",
+        "crypto/algorithm:blowfish-ctr",
+        "crypto/algorithm:blowfish-cbc",
+        "crypto/algorithm:arcfour256",
+        "crypto/algorithm:arcfour128",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha1",
+        "crypto/algorithm:hmac-sha1-96",
+        "crypto/algorithm:hmac-md5",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-96-etm@openssh.com",
+        "crypto/algorithm:hmac-md5-etm@openssh.com"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:vm-curl-live-test-default-settings-28",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:ffdhe6144",
+        "crypto/algorithm:ffdhe8192"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:vm-wget-live-test-default-settings-29",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:ffdhe6144",
+        "crypto/algorithm:ffdhe8192"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:vm-openssl-s_client-live-test-default-settings-30",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:vm-Python-3.13.18-ssl-live-test-default-settings-31",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:vm-Node.js-live-test-default-settings-32",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:vm-Java-default-SSLSocketFactory-live-test-default-settings-33",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:ffdhe6144",
+        "crypto/algorithm:ffdhe8192"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:vm-Go-crypto/tls-programs-built-with-this-toolchain-live-test-default-settings-34",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:vm-Google-Chrome-live-test-default-settings-35",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-OpenSSH_9.6p1-Ubuntu-3ubuntu13.20-2-last-2026-12-06-22:29-36",
+      "dependsOn": [
+        "crypto/algorithm:sntrup761x25519-sha512",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-8192",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:umac-64-etm@openssh.com",
+        "crypto/algorithm:umac-128-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-etm@openssh.com",
+        "crypto/algorithm:umac-64@openssh.com",
+        "crypto/algorithm:umac-128@openssh.com",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha1"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-OpenSSH_9.6p1-Ubuntu-3ubuntu13.20-1-last-2026-12-06-22:29-37",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:sntrup761x25519-sha512",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+        "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:umac-64-etm@openssh.com",
+        "crypto/algorithm:umac-128-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-etm@openssh.com",
+        "crypto/algorithm:umac-64@openssh.com",
+        "crypto/algorithm:umac-128@openssh.com",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha1"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-paramiko_5.1.0-1-last-2026-12-06-22:29-38",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:aes128-cbc",
+        "crypto/algorithm:aes192-cbc",
+        "crypto/algorithm:aes256-cbc",
+        "crypto/algorithm:3DES",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1",
+        "crypto/algorithm:hmac-md5",
+        "crypto/algorithm:hmac-sha1-96",
+        "crypto/algorithm:hmac-md5-96"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-paramiko_3.4.0-1-last-2026-12-06-22:29-39",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-1024",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:RSA-SHA1",
+        "crypto/algorithm:DSA",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:aes128-cbc",
+        "crypto/algorithm:aes192-cbc",
+        "crypto/algorithm:aes256-cbc",
+        "crypto/algorithm:3DES",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1",
+        "crypto/algorithm:hmac-md5",
+        "crypto/algorithm:hmac-sha1-96",
+        "crypto/algorithm:hmac-md5-96"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-PuTTY_Release_0.81-1-last-2026-12-06-22:29-40",
+      "dependsOn": [
+        "crypto/algorithm:sntrup761x25519-sha512",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-GEX",
+        "crypto/algorithm:FFDH-8192",
+        "crypto/algorithm:diffie-hellman-group17-sha512",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:FFDH-3072",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:rsa2048-sha256",
+        "crypto/algorithm:rsa1024-sha1",
+        "crypto/algorithm:FFDH-1024",
+        "crypto/algorithm:Ed448",
+        "crypto/algorithm:Ed25519",
+        "crypto/algorithm:ECDSA-P256",
+        "crypto/algorithm:ECDSA-P384",
+        "crypto/algorithm:ECDSA-P521",
+        "crypto/algorithm:RSA-SHA2",
+        "crypto/algorithm:RSA-SHA1",
+        "crypto/algorithm:DSA",
+        "crypto/algorithm:aes256-ctr",
+        "crypto/algorithm:aes256-cbc",
+        "crypto/algorithm:rijndael-cbc@lysator.liu.se",
+        "crypto/algorithm:aes192-ctr",
+        "crypto/algorithm:aes192-cbc",
+        "crypto/algorithm:aes128-ctr",
+        "crypto/algorithm:aes128-cbc",
+        "crypto/algorithm:ChaCha20-Poly1305",
+        "crypto/algorithm:AES-128-GCM",
+        "crypto/algorithm:AES-256-GCM",
+        "crypto/algorithm:3des-ctr",
+        "crypto/algorithm:3DES",
+        "crypto/algorithm:blowfish-ctr",
+        "crypto/algorithm:blowfish-cbc",
+        "crypto/algorithm:arcfour256",
+        "crypto/algorithm:arcfour128",
+        "crypto/algorithm:hmac-sha2-256",
+        "crypto/algorithm:hmac-sha2-512",
+        "crypto/algorithm:hmac-sha1",
+        "crypto/algorithm:hmac-sha1-96",
+        "crypto/algorithm:hmac-md5",
+        "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+        "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-etm@openssh.com",
+        "crypto/algorithm:hmac-sha1-96-etm@openssh.com",
+        "crypto/algorithm:hmac-md5-etm@openssh.com"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh_client:lab-loopback-127.0.0.1-no-SSH-handshake-1-last-2026-12-06-22:29-41",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/protocol/tls_client:127.0.0.1-curl-8.5.0-1-last-2026-12-06-22:39-42",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:ffdhe6144",
+        "crypto/algorithm:ffdhe8192"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:127.0.0.1-Python-urllib-3.13-2-last-2026-12-06-22:39-43",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:127.0.0.1-Chrome-158-on-Linux-4-last-2026-12-06-22:39-44",
+      "dependsOn": [
+        "crypto/algorithm:X25519MLKEM768",
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:127.0.0.1-unknown-TLS-client-no-HTTP-request-1-last-2026-12-06-22:39-45",
+      "dependsOn": [
+        "crypto/algorithm:X25519",
+        "crypto/algorithm:ECDH-P256",
+        "crypto/algorithm:ECDH-P384",
+        "crypto/algorithm:ECDH-P521",
+        "crypto/algorithm:X448",
+        "crypto/algorithm:FFDH-2048",
+        "crypto/algorithm:FFDH-3072",
+        "crypto/algorithm:FFDH-4096",
+        "crypto/algorithm:ffdhe6144",
+        "crypto/algorithm:ffdhe8192"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls_client:127.0.0.1-no-TLS-ClientHello-1-last-2026-12-06-22:39-46",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:X25519",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ML-KEM-768",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:AES-256-GCM",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:HMAC-SHA2-384",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ML-KEM-1024",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:FFDH-2048",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:FFDH-1024",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:FFDH-1536",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:AES-CBC-256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:HMAC-SHA2-256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:HMAC-SHA2-256-128",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:sntrup761x25519-sha512",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ECDH-P256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ECDH-P384",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ECDH-P521",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:FFDH-GEX",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:FFDH-4096",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:FFDH-8192",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:RSA-SHA2",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ECDSA-P256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:Ed25519",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ChaCha20-Poly1305",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:aes128-ctr",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:aes192-ctr",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:aes256-ctr",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:AES-128-GCM",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:umac-64-etm@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:umac-128-etm@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha2-256-etm@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha2-512-etm@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha1-etm@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:umac-64@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:umac-128@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha2-256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha2-512",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha1",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:RSA-2048",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:sha256WithRSA",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:X25519MLKEM768",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ECDSA-P-256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ecdsa-with-SHA256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ECDSA-P384",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ECDSA-P521",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:sk-ssh-ed25519-cert-v01@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:sk-ssh-ed25519@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:sk-ecdsa-sha2-nistp256@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-md5",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:aes128-cbc",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:aes192-cbc",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:aes256-cbc",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:3DES",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha1-96",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-md5-96",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:SecP256r1MLKEM768",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:SecP384r1MLKEM1024",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:X448",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ecdh-sha2-1.3.132.0.10",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:FFDH-3072",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:diffie-hellman-group17-sha512",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:diffie-hellman-group14-sha256@ssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:RSA-SHA1",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ssh-ed448-cert-v01@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ecdsa-sha2-1.3.132.0.10-cert-v01@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:webauthn-sk-ecdsa-sha2-nistp256@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:Ed448",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ecdsa-sha2-1.3.132.0.10",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha256-2@ssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha224@ssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha256@ssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha384@ssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha512@ssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:rsa2048-sha256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:rsa1024-sha1",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:DSA",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:rijndael-cbc@lysator.liu.se",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:3des-ctr",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:blowfish-ctr",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:blowfish-cbc",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:arcfour256",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:arcfour128",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-sha1-96-etm@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:hmac-md5-etm@openssh.com",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ffdhe6144",
+      "dependsOn": []
+    },
+    {
+      "ref": "crypto/algorithm:ffdhe8192",
+      "dependsOn": []
+    }
+  ]
+}

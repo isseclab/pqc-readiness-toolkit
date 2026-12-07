@@ -642,7 +642,7 @@ def main():
         write_csv(results, args.csv)
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
-            json.dump({"meta": meta, "results": results}, fh, indent=2)
+            json.dump({"tool": "ssh_pqc_scan", "version": VERSION, "meta": meta, "results": results}, fh, indent=2)
 
     c = {k: sum(1 for r in results if r["status"] == k) for k in STATUS_LABEL}
     print(f"\nDone in {meta['duration']:.1f}s - ready {c['ready']}, partial {c['partial']}, "

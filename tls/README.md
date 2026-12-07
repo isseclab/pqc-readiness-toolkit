@@ -1,4 +1,4 @@
-# HTTPS / TLS post-quantum readiness tools
+# TLS post-quantum readiness tools (HTTPS, mail, LDAP, databases, RDP)
 
 For HTTPS, post-quantum protection today means **hybrid ML-KEM key exchange in
 TLS 1.3**: the `X25519MLKEM768` group, which current Chrome, Edge, Firefox,
@@ -7,7 +7,7 @@ when both the client and the server support it, so there are tools for both side
 
 | Tool | Answers | Runs on |
 |---|---|---|
-| [`tls_pqc_scan.py`](#server-scanner-tls_pqc_scanpy) | Do my **sites / TLS endpoints** negotiate PQ key exchange? | Any machine that can reach them |
+| [`tls_pqc_scan.py`](#server-scanner-tls_pqc_scanpy) | Do my **sites and TLS services** (HTTPS, SMTP, IMAP, LDAP, PostgreSQL, RDP…) negotiate PQ key exchange? | Any machine that can reach them |
 | [`tls_client_check.py`](#local-client-check-tls_client_checkpy) | Do the HTTPS **clients on this machine** offer it? | Each client machine or app server |
 | [`tls_pqc_collector.py`](#client-collector-tls_pqc_collectorpy) | What do **browsers, apps and devices** offer? | One machine that clients connect to |
 
@@ -37,6 +37,7 @@ python3 tls_pqc_scan.py https://app.example.com:8443/login   # URLs are fine
 python3 tls_pqc_scan.py sites.txt -o tls_report.html --csv tls_results.csv
 python3 tls_pqc_scan.py 10.0.5.10 --sni intranet.example.com  # scan by IP, send a host name
 python3 tls_pqc_scan.py 10.0.5.0/28 --pq-only                 # just the PQ checks, faster
+python3 tls_pqc_scan.py smtp://mail.example.com:587 ldap://dc01   # STARTTLS services
 ```
 
 For each target it runs several short probes. It sends a ClientHello, reads the
@@ -57,6 +58,33 @@ It also notices when something in the path (a WAF, load balancer or old
 middlebox) rejects ClientHellos carrying a large PQ key share. Real browsers
 hit the same failure.
 
+### Other TLS protocols (STARTTLS)
+
+Besides HTTPS, the scanner performs the plaintext "upgrade to TLS" step of:
+
+| Scheme | Default port | How TLS starts |
+|---|---|---|
+| `smtp`, `submission` / `smtps` | 25, 587 / 465 | `EHLO` + `STARTTLS` / direct |
+| `imap` / `imaps` | 143 / 993 | `STARTTLS` / direct |
+| `pop3` / `pop3s` | 110 / 995 | `STLS` / direct |
+| `ftp` / `ftps` | 21 / 990 | `AUTH TLS` / direct |
+| `ldap` / `ldaps` | 389 / 636 | LDAP StartTLS extended operation / direct |
+| `postgres` | 5432 | PostgreSQL `SSLRequest` |
+| `mysql` | 3306 | MySQL/MariaDB SSL handshake |
+| `xmpp` | 5222 | XMPP `<starttls/>` |
+| `rdp` | 3389 | RDP negotiation (TLS / CredSSP) |
+
+The protocol comes from `--protocol`, a CSV `protocol` column, the URL scheme
+(`smtp://mail.example.com:587`, `ldap://dc01`) or the port number. A service
+that answers but offers **no TLS at all** is rated Not ready with a
+high-severity "No TLS" finding. The report shows each service's banner (e.g.
+`ESMTP Postfix`, `Dovecot ready`, `MariaDB`) and gives product-specific advice.
+
+```bash
+python3 tls_pqc_scan.py smtp://mail.example.com imaps://mail.example.com ldap://dc01 postgres://db01
+python3 tls_pqc_scan.py 10.0.5.0/28 --protocol rdp
+```
+
 **Inputs:** hostnames, `host:port`, URLs, IPs, CIDR ranges, `.txt` files (one per
 line, `#` comments), and `.csv` files with a `url`/`host`/`hostname`/`ip`/
 `address`/`target` column plus optional `port` and `sni` columns.
@@ -64,7 +92,8 @@ line, `#` comments), and `.csv` files with a `url`/`host`/`hostname`/`ip`/
 | Option | Default | Description |
 |---|---|---|
 | `-o, --output` | `tls_pqc_report.html` | HTML report path |
-| `-p, --port` | `443` | Port for targets that don't specify one |
+| `-p, --port` | protocol default | Port for targets that don't specify one |
+| `--protocol` | from scheme/port | Force a protocol (`smtp`, `imap`, `ldap`, `postgres`, `rdp`…) for every target |
 | `--sni NAME` | target host name | Server name to send (useful when scanning IPs) |
 | `-w, --workers` | `16` | Parallel targets |
 | `-t, --timeout` | `6` | Per-connection timeout in seconds |

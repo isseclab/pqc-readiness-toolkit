@@ -1,0 +1,4 @@
+# One gateway per line: host, IP, host:port (UDP 500 by default; 4500 = NAT-T) or a CIDR range.
+vpn.example.com
+203.0.113.10
+203.0.113.11:4500

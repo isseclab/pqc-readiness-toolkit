@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-tls_pqc_scan.py - Check HTTPS/TLS servers for post-quantum key exchange and
-write a self-contained HTML report.
+tls_pqc_scan.py - Check HTTPS and other TLS services (mail, LDAP, databases, RDP...)
+for post-quantum key exchange and write a self-contained HTML report.
 
 It needs no third-party packages and no OpenSSL with ML-KEM support. The
 scanner builds TLS 1.3 ClientHello messages itself and reads only the
@@ -17,9 +17,15 @@ requests on those connections. For each target it checks:
   - The certificate (key type and size, signature algorithm, expiry, trust)
     and the HTTP Server header, fetched with Python's ssl module.
 
+Besides HTTPS it speaks the STARTTLS step of SMTP (25/587), IMAP (143), POP3 (110),
+FTP (21), LDAP (389), PostgreSQL (5432), MySQL/MariaDB (3306), XMPP (5222) and RDP
+(3389), and plain TLS on any other port (465, 993, 995, 636, 990, 8443...). The
+protocol comes from the URL scheme (smtp://, ldap://...), from --protocol, from a
+'protocol' CSV column, or from the port number.
+
 Targets can be any mix of:
   - hostnames / IPs:      www.example.com   10.0.0.5   10.0.0.5:8443   [2001:db8::1]:443
-  - URLs:                 https://app.example.com:8443/login
+  - URLs:                 https://app.example.com:8443/login   smtp://mail.example.com   ldap://dc01:389
   - CIDR ranges:          10.0.0.0/28
   - .txt files:           one target per line, '#' comments allowed
   - .csv files:           host/hostname/url/ip/address/target column, optional port and sni columns
@@ -28,6 +34,8 @@ Examples:
   python3 tls_pqc_scan.py www.example.com
   python3 tls_pqc_scan.py sites.txt -o tls_report.html --csv tls_results.csv
   python3 tls_pqc_scan.py 10.0.5.10 --sni intranet.example.com
+  python3 tls_pqc_scan.py smtp://mail.example.com:587 imaps://mail.example.com ldap://dc01
+  python3 tls_pqc_scan.py 10.0.5.0/28 --protocol rdp
 """
 
 import argparse
@@ -226,16 +234,205 @@ def parse_server_hello(b):
     return info
 
 
-def probe_hello(host, port, sni, timeout, **kw):
-    """One ClientHello; returns dict(kind='hello'|'alert'|'error', ...)."""
+# ------------------------------------------------------------ STARTTLS
+class NoTLS(Exception):
+    """The service answered but does not offer TLS (no STARTTLS, or the upgrade was refused)."""
+
+
+# scheme -> (default port, how TLS starts)
+PROTOCOLS = {
+    "https": (443, "tls"), "tls": (443, "tls"),
+    "smtp": (25, "smtp"), "submission": (587, "smtp"), "smtps": (465, "tls"),
+    "imap": (143, "imap"), "imaps": (993, "tls"), "pop3": (110, "pop3"), "pop3s": (995, "tls"),
+    "ftp": (21, "ftp"), "ftps": (990, "tls"), "ldap": (389, "ldap"), "ldaps": (636, "tls"),
+    "postgres": (5432, "postgres"), "postgresql": (5432, "postgres"), "mysql": (3306, "mysql"),
+    "xmpp": (5222, "xmpp"), "rdp": (3389, "rdp"),
+}
+# when a target has no scheme, guess the protocol from the port
+PORT_PROTOCOL = {25: "smtp", 587: "submission", 465: "smtps", 143: "imap", 993: "imaps", 110: "pop3",
+                 995: "pop3s", 21: "ftp", 990: "ftps", 389: "ldap", 636: "ldaps", 5432: "postgres",
+                 3306: "mysql", 5222: "xmpp", 3389: "rdp"}
+HTTP_LIKE = {"https"}
+
+
+def _lines(sock, until, limit=64):
+    """Read CRLF lines until until(line) is true; return them."""
+    out, buf = [], b""
+    while len(out) < limit:
+        while b"\n" not in buf:
+            chunk = sock.recv(4096)
+            if not chunk:
+                raise ConnectionError("connection closed during STARTTLS negotiation")
+            buf += chunk
+            if len(buf) > 65536:
+                raise ValueError("reply too long")
+        line, buf = buf.split(b"\n", 1)
+        text = line.decode("utf-8", "replace").rstrip("\r")
+        out.append(text)
+        if until(text):
+            if buf:
+                raise ValueError("unexpected data after reply (possible STARTTLS injection)")
+            return out
+    raise ValueError("reply too long")
+
+
+def _smtp_reply(sock):
+    return _lines(sock, lambda l: len(l) < 4 or l[3] != "-")
+
+
+def starttls(sock, mode, host):
+    """Run the plaintext part of the protocol and ask for TLS. Returns the service banner."""
+    if mode == "tls":
+        return ""
+    if mode == "smtp":
+        greet = _smtp_reply(sock)
+        if not greet[0].startswith("220"):
+            raise NoTLS(f"unexpected greeting: {greet[0][:80]}")
+        sock.sendall(b"EHLO pqc-scan.invalid\r\n")
+        caps = _smtp_reply(sock)
+        if not any(l[4:].strip().upper().startswith("STARTTLS") for l in caps):
+            raise NoTLS("STARTTLS not offered")
+        sock.sendall(b"STARTTLS\r\n")
+        rep = _smtp_reply(sock)
+        if not rep[-1].startswith("220"):
+            raise NoTLS(f"STARTTLS refused: {rep[-1][:80]}")
+        return greet[0][4:].strip()
+    if mode == "imap":
+        greet = _lines(sock, lambda l: True)
+        if not greet[0].startswith("* OK"):
+            raise NoTLS(f"unexpected greeting: {greet[0][:80]}")
+        sock.sendall(b"a1 STARTTLS\r\n")
+        rep = _lines(sock, lambda l: l.startswith("a1 "))
+        if not rep[-1].upper().startswith("A1 OK"):
+            raise NoTLS(f"STARTTLS refused: {rep[-1][:80]}")
+        return re.sub(r"^\* OK (\[[^\]]*\] )?", "", greet[0])
+    if mode == "pop3":
+        greet = _lines(sock, lambda l: True)
+        if not greet[0].startswith("+OK"):
+            raise NoTLS(f"unexpected greeting: {greet[0][:80]}")
+        sock.sendall(b"STLS\r\n")
+        rep = _lines(sock, lambda l: True)
+        if not rep[0].startswith("+OK"):
+            raise NoTLS(f"STLS refused: {rep[0][:80]}")
+        return greet[0][3:].strip()
+    if mode == "ftp":
+        greet = _smtp_reply(sock)
+        if not greet[0].startswith("220"):
+            raise NoTLS(f"unexpected greeting: {greet[0][:80]}")
+        sock.sendall(b"AUTH TLS\r\n")
+        rep = _smtp_reply(sock)
+        if not rep[-1].startswith("234"):
+            raise NoTLS(f"AUTH TLS refused: {rep[-1][:80]}")
+        return greet[0][4:].strip()
+    if mode == "ldap":
+        oid = b"1.3.6.1.4.1.1466.20037"
+        req = b"\x77" + bytes([len(oid) + 2]) + b"\x80" + bytes([len(oid)]) + oid
+        msg = b"\x02\x01\x01" + req
+        sock.sendall(b"\x30" + bytes([len(msg)]) + msg)
+        data = recv_exact(sock, 2)
+        ln = data[1]
+        if ln & 0x80:
+            n = ln & 0x7f
+            lb = recv_exact(sock, n)
+            ln = int.from_bytes(lb, "big")
+            data += lb
+        body = recv_exact(sock, ln)
+        i = body.find(b"\x78")
+        if i < 0:
+            raise NoTLS("LDAP server did not answer the StartTLS request")
+        j = i + 2 if body[i + 1] < 0x80 else i + 2 + (body[i + 1] & 0x7f)
+        if body[j:j + 2] != b"\x0a\x01" or body[j + 2] != 0:
+            raise NoTLS(f"LDAP StartTLS refused (resultCode {body[j + 2] if len(body) > j + 2 else '?'})")
+        return ""
+    if mode == "postgres":
+        sock.sendall(struct.pack(">II", 8, 80877103))
+        rep = recv_exact(sock, 1)
+        if rep != b"S":
+            raise NoTLS("PostgreSQL server does not accept SSL")
+        return ""
+    if mode == "mysql":
+        hdr = recv_exact(sock, 4)
+        payload = recv_exact(sock, int.from_bytes(hdr[:3], "little"))
+        if payload[0] == 0xff:
+            raise NoTLS(f"MySQL error: {payload[3:].decode('utf-8', 'replace')[:80]}")
+        end = payload.index(b"\x00", 1)
+        version = payload[1:end].decode("ascii", "replace")
+        caps = struct.unpack("<H", payload[end + 1 + 4 + 8 + 1:end + 1 + 4 + 8 + 3])[0]
+        if not caps & 0x0800:
+            raise NoTLS(f"MySQL {version} does not offer TLS")
+        flags = 0x0800 | 0x0200 | 0x8000 | 0x0001 | 0x00080000
+        req = struct.pack("<IIB", flags, 16777216, 33) + b"\x00" * 23
+        sock.sendall(len(req).to_bytes(3, "little") + b"\x01" + req)
+        return f"MySQL protocol, server {version}"
+    if mode == "xmpp":
+        sock.sendall((f"<?xml version='1.0'?><stream:stream to='{host}' xmlns='jabber:client' "
+                      "xmlns:stream='http://etherx.jabber.org/streams' version='1.0'>").encode())
+        data = b""
+        while b"</stream:features>" not in data and b"</stream:stream>" not in data:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            data += chunk
+            if len(data) > 65536:
+                break
+        if b"<starttls" not in data:
+            raise NoTLS("XMPP server does not offer STARTTLS")
+        sock.sendall(b"<starttls xmlns='urn:ietf:params:xml:ns:xmpp-tls'/>")
+        rep = b""
+        while b"<proceed" not in rep and b"<failure" not in rep:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            rep += chunk
+        if b"<proceed" not in rep:
+            raise NoTLS("XMPP STARTTLS refused")
+        return ""
+    if mode == "rdp":
+        neg_req = b"\x01\x00\x08\x00" + struct.pack("<I", 0x0000000B)     # SSL | HYBRID | HYBRID_EX
+        x224 = bytes([6 + len(neg_req), 0xe0, 0, 0, 0, 0, 0]) + neg_req
+        sock.sendall(b"\x03\x00" + struct.pack(">H", 4 + len(x224)) + x224)
+        tpkt = recv_exact(sock, 4)
+        body = recv_exact(sock, struct.unpack(">H", tpkt[2:4])[0] - 4)
+        neg = body[7:]
+        if len(neg) < 8:
+            raise NoTLS("RDP server only offers legacy 'Standard RDP Security' (no TLS)")
+        if neg[0] == 0x03:
+            code = struct.unpack("<I", neg[4:8])[0]
+            raise NoTLS(f"RDP negotiation failure code {code} (TLS not allowed)")
+        proto = struct.unpack("<I", neg[4:8])[0]
+        if proto == 0:
+            raise NoTLS("RDP server selected legacy 'Standard RDP Security' (no TLS)")
+        return {1: "RDP: TLS", 2: "RDP: CredSSP (NLA) over TLS", 8: "RDP: CredSSP early user auth over TLS"}.get(
+            proto, f"RDP protocol {proto}")
+    raise ValueError(f"unknown protocol mode {mode}")
+
+
+def open_service(host, port, proto, sni, timeout):
+    """TCP connect + STARTTLS (if needed). Returns (socket, banner)."""
+    s = socket.create_connection((host, port), timeout=timeout)
     try:
-        with socket.create_connection((host, port), timeout=timeout) as s:
-            s.settimeout(timeout)
+        s.settimeout(timeout)
+        banner = starttls(s, PROTOCOLS[proto][1], sni or host)
+        return s, banner
+    except Exception:
+        s.close()
+        raise
+
+
+def probe_hello(host, port, sni, timeout, proto="https", **kw):
+    """One ClientHello; returns dict(kind='hello'|'alert'|'notls'|'error', ...)."""
+    if proto not in HTTP_LIKE:
+        kw.setdefault("alpn", None)
+    try:
+        s, banner = open_service(host, port, proto, sni, timeout)
+        with s:
             s.sendall(client_hello(sni, **kw))
             kind, val = read_server_reply(s)
             if kind == "alert":
-                return {"kind": "alert", "alert": val}
-            return {"kind": "hello", **val}
+                return {"kind": "alert", "alert": val, "banner": banner}
+            return {"kind": "hello", "banner": banner, **val}
+    except NoTLS as e:
+        return {"kind": "notls", "error": str(e)}
     except socket.timeout:
         return {"kind": "error", "error": "timed out"}
     except ConnectionRefusedError:
@@ -341,18 +538,19 @@ def parse_cert(der):
             "key": key_type, "key_bits": key_bits, "signature": OIDS.get(sig_oid, sig_oid)}
 
 
-def fetch_cert_and_server(host, port, sni, timeout):
+def fetch_cert_and_server(host, port, sni, timeout, proto="https"):
     """Classical TLS connection with Python's ssl: certificate, trust result, Server header."""
     out = {"trusted": None, "trust_error": "", "cert": None, "server_header": "", "negotiated": ""}
     server_name = sni if sni and not _is_ip(sni) else None
     try:
         ctx = ssl.create_default_context()
-        with socket.create_connection((host, port), timeout=timeout) as raw:
-            with ctx.wrap_socket(raw, server_hostname=server_name or host) as s:
+        raw, _ = open_service(host, port, proto, sni, timeout)
+        with raw:
+            with ctx.wrap_socket(raw, server_hostname=server_name or host):
                 out["trusted"] = True
     except ssl.SSLCertVerificationError as e:
         out["trusted"], out["trust_error"] = False, e.verify_message or str(e)
-    except (ssl.SSLError, OSError) as e:
+    except (ssl.SSLError, OSError, NoTLS, ValueError) as e:
         out["trust_error"] = f"{type(e).__name__}: {e}"
     try:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -364,7 +562,9 @@ def fetch_cert_and_server(host, port, sni, timeout):
             ctx.set_ciphers("ALL:@SECLEVEL=0")
         except (ValueError, ssl.SSLError):
             pass
-        with socket.create_connection((host, port), timeout=timeout) as raw:
+        raw, banner = open_service(host, port, proto, sni, timeout)
+        out["server_header"] = banner[:120]
+        with raw:
             with ctx.wrap_socket(raw, server_hostname=server_name) as s:
                 der = s.getpeercert(binary_form=True)
                 out["negotiated"] = f"{s.version()} {s.cipher()[0] if s.cipher() else ''}"
@@ -373,24 +573,25 @@ def fetch_cert_and_server(host, port, sni, timeout):
                         out["cert"] = parse_cert(der)
                     except Exception as e:
                         out["cert"] = {"error": f"could not parse certificate: {e}"}
-                hosthdr = sni or host
-                if ":" in hosthdr and not hosthdr.startswith("["):
-                    hosthdr = f"[{hosthdr}]"
-                s.sendall(f"HEAD / HTTP/1.1\r\nHost: {hosthdr}\r\nUser-Agent: tls_pqc_scan/{VERSION}\r\n"
-                          f"Connection: close\r\n\r\n".encode())
-                s.settimeout(timeout)
-                data = b""
-                while b"\r\n\r\n" not in data and len(data) < 16384:
-                    chunk = s.recv(4096)
-                    if not chunk:
-                        break
-                    data += chunk
-                for line in data.decode("latin-1").split("\r\n")[1:]:
-                    if line.lower().startswith("server:"):
-                        out["server_header"] = line.split(":", 1)[1].strip()[:120]
-                    if line.lower().startswith("strict-transport-security:"):
-                        out["hsts"] = line.split(":", 1)[1].strip()[:200]
-    except (ssl.SSLError, OSError, UnicodeError) as e:
+                if proto in HTTP_LIKE:
+                    hosthdr = sni or host
+                    if ":" in hosthdr and not hosthdr.startswith("["):
+                        hosthdr = f"[{hosthdr}]"
+                    s.sendall(f"HEAD / HTTP/1.1\r\nHost: {hosthdr}\r\nUser-Agent: tls_pqc_scan/{VERSION}\r\n"
+                              f"Connection: close\r\n\r\n".encode())
+                    s.settimeout(timeout)
+                    data = b""
+                    while b"\r\n\r\n" not in data and len(data) < 16384:
+                        chunk = s.recv(4096)
+                        if not chunk:
+                            break
+                        data += chunk
+                    for line in data.decode("latin-1").split("\r\n")[1:]:
+                        if line.lower().startswith("server:"):
+                            out["server_header"] = line.split(":", 1)[1].strip()[:120]
+                        if line.lower().startswith("strict-transport-security:"):
+                            out["hsts"] = line.split(":", 1)[1].strip()[:200]
+    except (ssl.SSLError, OSError, UnicodeError, NoTLS, ValueError) as e:
         if not out["cert"]:
             out["cert_error"] = f"{type(e).__name__}: {e}"
     return out
@@ -400,9 +601,11 @@ def fetch_cert_and_server(host, port, sni, timeout):
 def scan(target):
     host, port, sni, label, timeout, hygiene = (target[k] for k in ("host", "port", "sni", "label", "timeout",
                                                                     "hygiene"))
-    r = {"target": label, "host": host, "port": port, "sni": sni or "", "ip": "", "error": "",
-         "browser_group": "", "browser_version": "", "browser_hrr": False, "pq_groups": [], "versions": {},
-         "cert": None, "trusted": None, "trust_error": "", "server_header": "", "hsts": "", "elapsed_ms": 0}
+    proto = target.get("proto", "https")
+    r = {"target": label, "host": host, "port": port, "sni": sni or "", "protocol": proto, "ip": "", "error": "",
+         "no_tls": "", "browser_group": "", "browser_version": "", "browser_hrr": False, "pq_groups": [],
+         "versions": {}, "cert": None, "trusted": None, "trust_error": "", "server_header": "", "hsts": "",
+         "elapsed_ms": 0}
     start = time.monotonic()
     try:
         r["ip"] = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)[0][4][0]
@@ -410,17 +613,28 @@ def scan(target):
         r["error"] = f"DNS lookup failed: {e.strerror or e}"
         return assess(r, start)
 
+    def hello(**kw):
+        return probe_hello(host, port, sni, timeout, proto=proto, **kw)
+
+    def add_cert():
+        c = fetch_cert_and_server(host, port, sni or (host if not _is_ip(host) else ""), timeout, proto)
+        r.update(cert=c.get("cert"), trusted=c["trusted"], trust_error=c["trust_error"],
+                 server_header=c["server_header"] or r["server_header"], hsts=c.get("hsts", ""),
+                 classical_negotiated=c["negotiated"], cert_error=c.get("cert_error", ""))
+
     # 1. Browser-like: X25519MLKEM768 + X25519 key shares, TLS 1.3 and 1.2
-    b = probe_hello(host, port, sni, timeout, groups=[0x11ec, 0x001d, 0x0017, 0x0018],
-                    key_shares=[0x11ec, 0x001d], versions=(0x0304, 0x0303))
+    b = hello(groups=[0x11ec, 0x001d, 0x0017, 0x0018], key_shares=[0x11ec, 0x001d], versions=(0x0304, 0x0303))
+    if b["kind"] == "notls":
+        r["no_tls"] = b["error"]
+        return assess(r, start)
     if b["kind"] == "error":
         r["error"] = b["error"]
         return assess(r, start)
+    r["server_header"] = b.get("banner", "")[:120]
     if b["kind"] == "alert":
         # retry without the large PQ key share: some old servers or middleboxes choke on it
-        b2 = probe_hello(host, port, sni, timeout, groups=[0x001d, 0x0017, 0x0018], key_shares=[0x001d],
-                         versions=(0x0304, 0x0303))
-        r["browser_note"] = f"Server rejected the browser-style ClientHello ({b['alert']})."
+        b2 = hello(groups=[0x001d, 0x0017, 0x0018], key_shares=[0x001d], versions=(0x0304, 0x0303))
+        r["browser_note"] = f"Server rejected the modern ClientHello ({b['alert']})."
         if b2["kind"] == "hello":
             r["browser_note"] += " A classical-only ClientHello worked, so the PQ key share itself causes the failure."
             b = b2
@@ -428,8 +642,8 @@ def scan(target):
             # maybe a legacy-only server: see whether any older protocol version answers
             legacy = {}
             for v in (0x0303, 0x0302, 0x0301):
-                p = probe_hello(host, port, sni, timeout, groups=[0x001d, 0x0017, 0x0018], versions=(v,),
-                                legacy_version=v, ciphers=CIPHERS_12 + CIPHERS_LEGACY, alpn=(b"http/1.1",))
+                p = hello(groups=[0x001d, 0x0017, 0x0018], versions=(v,), legacy_version=v,
+                          ciphers=CIPHERS_12 + CIPHERS_LEGACY, alpn=(b"http/1.1",) if proto in HTTP_LIKE else None)
                 legacy[VERSIONS[v]] = p["kind"] == "hello" and p["version"] == v
             if not any(legacy.values()):
                 r["error"] = f"TLS handshake refused: {b['alert']}"
@@ -438,9 +652,7 @@ def scan(target):
             r["versions"] = {"TLS 1.3": False, **legacy}
             r["browser_version"] = next(k for k, on in legacy.items() if on)
             if hygiene:
-                c = fetch_cert_and_server(host, port, sni or (host if not _is_ip(host) else ""), timeout)
-                r.update(cert=c.get("cert"), trusted=c["trusted"], trust_error=c["trust_error"],
-                         server_header=c["server_header"], hsts=c.get("hsts", ""), cert_error=c.get("cert_error", ""))
+                add_cert()
             return assess(r, start)
     r["browser_version"] = VERSIONS.get(b["version"], hex(b["version"]))
     r["browser_hrr"] = b["hrr"]
@@ -452,7 +664,7 @@ def scan(target):
     if r["versions"]["TLS 1.3"]:
         remaining = list(PQ_PROBE_ORDER)
         for _ in range(len(PQ_PROBE_ORDER)):
-            p = probe_hello(host, port, sni, timeout, groups=remaining, key_shares=[], versions=(0x0304,))
+            p = hello(groups=remaining, key_shares=[], versions=(0x0304,))
             if p["kind"] != "hello" or p.get("group") not in remaining:
                 break
             r["pq_groups"].append(gname(p["group"]))
@@ -460,19 +672,14 @@ def scan(target):
             if not remaining:
                 break
 
-    # 3. Protocol versions
+    # 3. Protocol versions, certificate, banner / Server header
     if hygiene:
         for v in (0x0303, 0x0302, 0x0301):
-            p = probe_hello(host, port, sni, timeout, groups=[0x001d, 0x0017, 0x0018], versions=(v,),
-                            legacy_version=v, ciphers=CIPHERS_12 + CIPHERS_LEGACY if v < 0x0303 else CIPHERS_12,
-                            alpn=(b"http/1.1",))
+            p = hello(groups=[0x001d, 0x0017, 0x0018], versions=(v,), legacy_version=v,
+                      ciphers=CIPHERS_12 + CIPHERS_LEGACY if v < 0x0303 else CIPHERS_12,
+                      alpn=(b"http/1.1",) if proto in HTTP_LIKE else None)
             r["versions"][VERSIONS[v]] = p["kind"] == "hello" and p["version"] == v
-
-        # 4. Certificate and Server header
-        c = fetch_cert_and_server(host, port, sni or (host if not _is_ip(host) else ""), timeout)
-        r.update(cert=c.get("cert"), trusted=c["trusted"], trust_error=c["trust_error"],
-                 server_header=c["server_header"], hsts=c.get("hsts", ""), classical_negotiated=c["negotiated"],
-                 cert_error=c.get("cert_error", ""))
+        add_cert()
     return assess(r, start)
 
 
@@ -482,9 +689,19 @@ def assess(r, start):
     findings, recs, issues = [], [], []
     if r["error"]:
         r.update(status="error", findings=[r["error"]], recommendations=[
-            "Check that the host is up, that HTTPS listens on this port, and that a firewall or WAF isn't "
-            "blocking the scanner."], issues=[], issues_high=0, issues_low=0)
+            f"Check that the host is up, that {r.get('protocol', 'https').upper()} listens on this port, and that "
+            "a firewall or WAF isn't blocking the scanner."], issues=[], issues_high=0, issues_low=0)
         return r
+    if r.get("no_tls"):
+        r.update(status="not_ready", issues=[{"severity": "high", "item": "No TLS", "reason": r["no_tls"]}],
+                 issues_high=1, issues_low=0,
+                 findings=[f"The service answered but offers no TLS: {r['no_tls']}. Traffic is sent in "
+                           "plaintext unless something else (e.g. a VPN) protects it.",
+                           f"High: No TLS – {r['no_tls']}."],
+                 recommendations=["Enable TLS (STARTTLS) on this service and require it, then enable "
+                                  "X25519MLKEM768."])
+        return r
+    who = "a modern browser" if r.get("protocol", "https") in HTTP_LIKE else "a modern client"
 
     mlkem = [g for g in r["pq_groups"] if g not in ("X25519Kyber768Draft00", "SecP256r1Kyber768Draft00")]
     draft = [g for g in r["pq_groups"] if g in ("X25519Kyber768Draft00", "SecP256r1Kyber768Draft00")]
@@ -498,25 +715,25 @@ def assess(r, start):
         recs.append("Enable TLS 1.3 on this server or load balancer first, then enable X25519MLKEM768.")
     elif bg in GROUPS.values() and bg in [gname(g) for g in MLKEM_GROUPS]:
         r["status"] = "ready"
-        findings.append(f"A modern browser negotiates {bg} (hybrid ML-KEM)"
+        findings.append(f"{who.capitalize()} negotiates {bg} (hybrid ML-KEM)"
                         + (" after a HelloRetryRequest." if r["browser_hrr"] else "."))
     elif mlkem:
         r["status"] = "partial"
-        findings.append(f"Supports {', '.join(mlkem)}, but a browser offering X25519MLKEM768 and X25519 gets "
+        findings.append(f"Supports {', '.join(mlkem)}, but {who} offering X25519MLKEM768 and X25519 gets "
                         f"classical {bg or '?'}. The server prefers classical groups.")
         recs.append("Put X25519MLKEM768 first in the server's group/curve preference list "
                     "(e.g. nginx: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;).")
     elif draft:
         r["status"] = "partial"
-        findings.append(f"Only supports the pre-standard {', '.join(draft)}, which current browsers no longer "
-                        "send. Browsers get classical key exchange.")
+        findings.append(f"Only supports the pre-standard {', '.join(draft)}, which current clients no longer "
+                        "send. Clients get classical key exchange.")
         recs.append("Upgrade the TLS stack to one with X25519MLKEM768 (the final standard codepoint).")
     else:
         r["status"] = "not_ready"
-        findings.append(f"No post-quantum key exchange. A modern browser negotiates classical {bg or '?'}.")
+        findings.append(f"No post-quantum key exchange. {who.capitalize()} negotiates classical {bg or '?'}.")
 
     if r["status"] in ("not_ready",) and tls13:
-        recs.append(stack_advice(sw))
+        recs.append(stack_advice(sw, r.get("protocol", "https")))
     if r.get("browser_note"):
         findings.append(r["browser_note"])
         recs.append("Something in front of this server rejects ClientHellos carrying a large PQ key share. "
@@ -567,8 +784,28 @@ def assess(r, start):
     return r
 
 
-def stack_advice(server_header):
+def stack_advice(server_header, proto="https"):
     s = (server_header or "").lower()
+    mode = PROTOCOLS.get(proto, (0, "tls"))[1]
+    openssl_note = ("It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its "
+                    "curve/group setting includes X25519MLKEM768, or is left at the library default.")
+    if "postfix" in s:
+        return "Postfix: " + openssl_note + " In Postfix the setting is tls_eecdh_auto_curves."
+    if "exim" in s:
+        return "Exim: " + openssl_note + " In Exim the setting is tls_eccurve."
+    if "dovecot" in s:
+        return "Dovecot: " + openssl_note + " In Dovecot the setting is ssl_curve_list."
+    if "microsoft esmtp" in s or "microsoft exchange" in s or mode == "rdp":
+        return ("Windows (Exchange/RDP) uses Schannel: hybrid ML-KEM depends on Windows support, so check "
+                "Microsoft's current guidance. For RDP, a PQ-capable gateway can protect sessions in the meantime.")
+    if mode == "postgres":
+        return "PostgreSQL: " + openssl_note + " In PostgreSQL the setting is ssl_ecdh_curve (newer releases also have ssl_groups)."
+    if mode == "mysql":
+        return "MySQL/MariaDB: " + openssl_note + " Check the server's TLS group/curve options for your version."
+    if mode == "ldap":
+        return "LDAP (OpenLDAP/AD): " + openssl_note + " Active Directory uses Schannel: check Microsoft's guidance."
+    if mode in ("smtp", "imap", "pop3", "ftp", "xmpp") or proto in ("smtps", "imaps", "pop3s", "ftps", "ldaps"):
+        return "This service: " + openssl_note
     if "nginx" in s or "openresty" in s:
         return ("nginx: build or install against OpenSSL 3.5+ (or a TLS library with ML-KEM), then set "
                 "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;")
@@ -596,7 +833,27 @@ HOST_COLUMNS = ("url", "host", "hostname", "ip", "address", "ip_address", "targe
 MAX_CIDR_HOSTS = 4096
 
 
-def parse_target(token, default_port, sni_override=None, port_override=None):
+def _proto_and_port(scheme, port, default_port, proto_override):
+    """Work out (protocol, port) from an explicit scheme, explicit port, --protocol and --port."""
+    proto = proto_override or scheme
+    if proto and proto not in PROTOCOLS:
+        raise SystemExit(f"Unknown protocol '{proto}'. Known: {', '.join(sorted(PROTOCOLS))}")
+    if port is None:
+        port = default_port or (PROTOCOLS[proto][0] if proto else 443)
+    if not proto:
+        proto = PORT_PROTOCOL.get(port, "https")
+    return proto, port
+
+
+def _label(host, port, proto):
+    hp = f"[{host}]" if ":" in host else host
+    if proto == "https":
+        return hp if port == 443 else f"{hp}:{port}"
+    return f"{proto}://{hp}:{port}"
+
+
+def parse_target(token, default_port, sni_override=None, port_override=None, proto_override=None):
+    """Returns a list of (host, port, sni, label, protocol)."""
     token = token.strip()
     if not token or token.startswith("#"):
         return []
@@ -608,10 +865,14 @@ def parse_target(token, default_port, sni_override=None, port_override=None):
         if net is not None:
             if net.num_addresses > MAX_CIDR_HOSTS:
                 raise SystemExit(f"CIDR {token} has {net.num_addresses} addresses; the limit is {MAX_CIDR_HOSTS}.")
-            return [(str(h), port_override or default_port, sni_override, str(h)) for h in
-                    (list(net.hosts()) or [net.network_address])]
-    if "://" not in token:
-        token = "https://" + token
+            proto, port = _proto_and_port(None, port_override, default_port, proto_override)
+            return [(str(h), port, sni_override, _label(str(h), port, proto), proto)
+                    for h in (list(net.hosts()) or [net.network_address])]
+    scheme = None
+    if "://" in token:
+        scheme = token.split("://", 1)[0].lower()
+    else:
+        token = "x://" + token
     u = urllib.parse.urlsplit(token)
     host = u.hostname
     if not host:
@@ -620,36 +881,35 @@ def parse_target(token, default_port, sni_override=None, port_override=None):
         port = u.port
     except ValueError:
         port = None
-    port = port_override or port or default_port
+    proto, port = _proto_and_port(scheme, port_override or port, default_port, proto_override)
     sni = sni_override if sni_override is not None else (host if not _is_ip(host) else "")
-    label = host if port == 443 else (f"[{host}]:{port}" if ":" in host else f"{host}:{port}")
-    return [(host, port, sni, label)]
+    return [(host, port, sni, _label(host, port, proto), proto)]
 
 
-def load_targets(items, default_port, sni_override):
+def load_targets(items, default_port, sni_override, proto_override=None):
     out = []
     for item in items:
         if os.path.isfile(item):
             if item.lower().endswith(".csv"):
-                out += load_csv(item, default_port, sni_override)
+                out += load_csv(item, default_port, sni_override, proto_override)
             else:
                 with open(item, encoding="utf-8-sig") as fh:
                     for line in fh:
                         line = line.split("#", 1)[0].strip()
                         for tok in line.split():
-                            out += parse_target(tok, default_port, sni_override)
+                            out += parse_target(tok, default_port, sni_override, proto_override=proto_override)
         else:
-            out += parse_target(item, default_port, sni_override)
+            out += parse_target(item, default_port, sni_override, proto_override=proto_override)
     seen, uniq = set(), []
     for t in out:
-        k = (t[0].lower(), t[1], (t[2] or "").lower())
+        k = (t[0].lower(), t[1], (t[2] or "").lower(), t[4])
         if k not in seen:
             seen.add(k)
             uniq.append(t)
     return uniq
 
 
-def load_csv(path, default_port, sni_override):
+def load_csv(path, default_port, sni_override, proto_override=None):
     with open(path, newline="", encoding="utf-8-sig") as fh:
         rows = [r for r in csv.reader(fh) if any(c.strip() for c in r)]
     if not rows:
@@ -658,15 +918,20 @@ def load_csv(path, default_port, sni_override):
     hi = next((header.index(c) for c in HOST_COLUMNS if c in header), None)
     pi = header.index("port") if "port" in header else None
     si = header.index("sni") if "sni" in header else None
+    pri = next((header.index(c) for c in ("protocol", "proto", "service", "scheme") if c in header), None)
     body = rows[1:] if hi is not None else rows
     hi = hi or 0
     out = []
+
+    def cell(r, i):
+        return r[i].strip() if i is not None and i < len(r) else ""
     for r in body:
-        if hi >= len(r) or not r[hi].strip():
+        if not cell(r, hi):
             continue
-        port = int(r[pi]) if pi is not None and pi < len(r) and r[pi].strip().isdigit() else None
-        sni = r[si].strip() if si is not None and si < len(r) and r[si].strip() else sni_override
-        out += parse_target(r[hi], default_port, sni, port)
+        port = int(cell(r, pi)) if cell(r, pi).isdigit() else None
+        sni = cell(r, si) or sni_override
+        proto = proto_override or cell(r, pri).lower() or None
+        out += parse_target(r[hi], default_port, sni, port, proto)
     return out
 
 
@@ -797,8 +1062,8 @@ def render_html(results, meta):
                 cert_html = esc(r["cert_error"])
             detail = f"""<dl>
               <dt>Address</dt><dd>{esc(r['ip'])}:{r['port']}{' · SNI ' + esc(r['sni']) if r['sni'] else ' · no SNI'}</dd>
-              <dt>Server header</dt><dd>{esc(r.get('server_header') or '—')}</dd>
-              <dt>Browser-like result</dt><dd>{esc(r.get('browser_version', ''))} · {bgc}{' (after HelloRetryRequest)' if r.get('browser_hrr') else ''}</dd>
+              <dt>Server / banner</dt><dd>{esc(r.get('server_header') or '—')}</dd>
+              <dt>Modern-client result</dt><dd>{esc(r.get('browser_version', ''))} · {bgc}{' (after HelloRetryRequest)' if r.get('browser_hrr') else ''}</dd>
               <dt>PQ groups supported</dt><dd>{pq}</dd>
               <dt>Protocol versions</dt><dd>{version_chips(r.get('versions', {}))}</dd>
               <dt>Certificate</dt><dd>{cert_html}</dd>
@@ -811,7 +1076,7 @@ def render_html(results, meta):
         <tr class="row" data-status="{r['status']}" data-search="{search}" onclick="toggle({i})">
           <td><span class="badge {r['status']}">{STATUS_LABEL[r['status']]}</span></td>
           <td class="strong">{esc(r['target'])}<div class="muted mono">{esc(r['ip'])}</div></td>
-          <td>{esc(r.get('server_header') or r['error'] or '')}</td>
+          <td>{esc(r.get('server_header') or r['error'] or '')}{'<div class="sev high">no TLS</div>' if r.get('no_tls') else ''}</td>
           <td>{bgc if r['status'] != 'error' else '—'}</td>
           <td>{pq if r['status'] != 'error' else '—'}</td>
           <td>{version_chips(r.get('versions', {})) or '—'}</td>
@@ -826,14 +1091,14 @@ def render_html(results, meta):
                   for k, c in (("ready", "ready"), ("partial", "partial"), ("not_ready", "notready"), ("error", "error")))
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HTTPS Post-Quantum Readiness Report</title><style>{CSS}</style></head>
+<title>TLS Post-Quantum Readiness Report</title><style>{CSS}</style></head>
 <body><div class="wrap">
-  <h1>HTTPS Post-Quantum Readiness Report</h1>
+  <h1>TLS Post-Quantum Readiness Report</h1>
   <div class="sub">Generated {esc(meta['generated'])} · {len(results)} target(s) · scan took {meta['duration']:.1f}s ·
     tls_pqc_scan {VERSION}</div>
   <div class="tiles">
-    <div class="tile" data-f="all"><div class="n">{pct}%</div><div class="l">of reachable sites PQ ready</div></div>
-    <div class="tile ready" data-f="ready"><div class="n">{counts['ready']}</div><div class="l">PQ ready (browsers get ML-KEM)</div></div>
+    <div class="tile" data-f="all"><div class="n">{pct}%</div><div class="l">of reachable services PQ ready</div></div>
+    <div class="tile ready" data-f="ready"><div class="n">{counts['ready']}</div><div class="l">PQ ready (clients get ML-KEM)</div></div>
     <div class="tile partial" data-f="partial"><div class="n">{counts['partial']}</div><div class="l">Partial</div></div>
     <div class="tile not_ready" data-f="not_ready"><div class="n">{counts['not_ready']}</div><div class="l">Not ready</div></div>
     <div class="tile error" data-f="error"><div class="n">{counts['error']}</div><div class="l">Unreachable / error</div></div>
@@ -844,12 +1109,14 @@ def render_html(results, meta):
     <button onclick="expandAll(true)">Expand all</button><button onclick="expandAll(false)">Collapse all</button>
   </div>
   <table><thead><tr><th data-k="0">Status</th><th data-k="1">Site</th><th data-k="2">Server</th>
-    <th data-k="3">Browser gets</th><th data-k="4">PQ groups supported</th><th data-k="5">Versions</th>
+    <th data-k="3">Modern client gets</th><th data-k="4">PQ groups supported</th><th data-k="5">Versions</th>
     <th data-k="6">Cert key</th><th data-k="7">Other issues</th></tr></thead>
   <tbody>{''.join(rows)}</tbody></table>
   <p class="legend">
-    <b>Browser gets</b> is the key-exchange group the server picks when offered X25519MLKEM768 and X25519, the way
-    current Chrome, Edge and Firefox connect. <b>PQ ready</b>: browsers negotiate a hybrid ML-KEM group.
+    <b>Modern client gets</b> is the key-exchange group the server picks when offered X25519MLKEM768 and X25519, the way
+    current Chrome, Edge, Firefox and OpenSSL 3.5+ clients connect. <b>PQ ready</b>: such clients negotiate a hybrid
+    ML-KEM group. Non-HTTPS services (smtp://, imap://, ldap://, postgres://, rdp:// …) are tested after their
+    STARTTLS step; a service that offers no TLS at all is <b>Not ready</b> with a high-severity finding.
     <b>Partial</b>: the server supports ML-KEM but prefers classical groups, or supports only the obsolete
     pre-standard Kyber draft. <b>Not ready</b>: no PQ key exchange, or no TLS 1.3.
     Certificates are informational: PQ (ML-DSA) certificates aren't available in the public WebPKI yet, so
@@ -862,12 +1129,13 @@ def render_html(results, meta):
 def write_csv(results, path):
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["target", "ip", "port", "sni", "status", "server", "browser_group", "pq_groups", "tls13",
+        w.writerow(["target", "protocol", "ip", "port", "sni", "status", "no_tls", "server", "browser_group", "pq_groups", "tls13",
                     "tls12", "tls11", "tls10", "cert_key", "cert_signature", "cert_expires", "trusted",
                     "issues_high", "issues_low", "error", "recommendations"])
         for r in results:
             v, c = r.get("versions", {}), r.get("cert") or {}
-            w.writerow([r["target"], r["ip"], r["port"], r["sni"], STATUS_LABEL[r["status"]],
+            w.writerow([r["target"], r.get("protocol", "https"), r["ip"], r["port"], r["sni"],
+                        STATUS_LABEL[r["status"]], r.get("no_tls", ""),
                         r.get("server_header", ""), r.get("browser_group", ""), " ".join(r.get("pq_groups", [])),
                         v.get("TLS 1.3", ""), v.get("TLS 1.2", ""), v.get("TLS 1.1", ""), v.get("TLS 1.0", ""),
                         c.get("key", ""), c.get("signature", ""), (c.get("not_after") or "")[:10], r.get("trusted", ""),
@@ -880,7 +1148,9 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=__doc__.split("Examples:")[1])
     ap.add_argument("targets", nargs="+", help="hostnames, URLs, IPs, host:port, CIDR ranges, or .txt/.csv files")
-    ap.add_argument("-p", "--port", type=int, default=443, help="default port (default 443)")
+    ap.add_argument("-p", "--port", type=int, help="port for targets without one (default: the protocol's port, 443 for HTTPS)")
+    ap.add_argument("--protocol", "--starttls", dest="protocol", choices=sorted(PROTOCOLS),
+                    help="protocol for every target (default: from the URL scheme or the port)")
     ap.add_argument("--sni", help="server name to send for every target (useful when scanning by IP)")
     ap.add_argument("-o", "--output", default="tls_pqc_report.html", help="HTML report path")
     ap.add_argument("-w", "--workers", type=int, default=16, help="parallel targets (default 16)")
@@ -891,19 +1161,20 @@ def main():
     ap.add_argument("-q", "--quiet", action="store_true")
     args = ap.parse_args()
 
-    targets = load_targets(args.targets, args.port, args.sni)
+    targets = load_targets(args.targets, args.port, args.sni, args.protocol)
     if not targets:
         sys.exit("No targets found.")
     print(f"Scanning {len(targets)} target(s) with {min(args.workers, len(targets))} workers…", file=sys.stderr)
-    jobs = [{"host": h, "port": p, "sni": s, "label": l, "timeout": args.timeout, "hygiene": not args.pq_only}
-            for h, p, s, l in targets]
+    jobs = [{"host": h, "port": p, "sni": s, "label": l, "proto": pr, "timeout": args.timeout,
+             "hygiene": not args.pq_only} for h, p, s, l, pr in targets]
     start, results = time.monotonic(), []
     with cf.ThreadPoolExecutor(max_workers=max(1, min(args.workers, len(jobs)))) as pool:
         for n, r in enumerate(cf.as_completed([pool.submit(scan, j) for j in jobs]), 1):
             r = r.result()
             results.append(r)
             if not args.quiet:
-                detail = r["error"] or f"{r.get('browser_version', '')} {r.get('browser_group', '')}"
+                detail = r["error"] or (f"no TLS: {r['no_tls']}" if r.get("no_tls") else
+                                        f"{r.get('browser_version', '')} {r.get('browser_group', '')}")
                 print(f"[{n}/{len(jobs)}] {r['target']:<40} {STATUS_LABEL[r['status']]:<12} {detail}", file=sys.stderr)
     meta = {"generated": dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z"),
             "duration": time.monotonic() - start}
@@ -913,7 +1184,7 @@ def main():
         write_csv(results, args.csv)
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
-            json.dump({"meta": meta, "results": results}, fh, indent=2, default=str)
+            json.dump({"tool": "tls_pqc_scan", "version": VERSION, "meta": meta, "results": results}, fh, indent=2, default=str)
     c = {k: sum(1 for r in results if r["status"] == k) for k in STATUS_LABEL}
     print(f"\nDone in {meta['duration']:.1f}s - ready {c['ready']}, partial {c['partial']}, "
           f"not ready {c['not_ready']}, unreachable {c['error']}", file=sys.stderr)

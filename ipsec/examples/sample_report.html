@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IPsec/IKEv2 Post-Quantum Readiness Report</title><style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e3de;
+          --ready:#1f7a4d; --partial:#b26b00; --notready:#b3261e; --error:#5f6368; }
+  * { box-sizing:border-box; font-feature-settings:"calt" 0, "liga" 0 !important; font-variant-ligatures:none; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1280px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; } h4 { margin:0 0 6px; font-size:13px; }
+  .sub { color:var(--muted); margin-bottom:24px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; cursor:pointer; }
+  .tile.active { outline:2px solid var(--ink); }
+  .tile .n { font-size:28px; font-weight:650; } .tile .l { color:var(--muted); font-size:13px; }
+  .tile.ready .n { color:var(--ready); } .tile.partial .n { color:var(--partial); }
+  .tile.not_ready .n { color:var(--notready); } .tile.error .n { color:var(--error); }
+  .bar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:4px 0 24px; display:flex; }
+  .bar span { display:block; height:100%; }
+  .tools { display:flex; gap:8px; margin-bottom:12px; }
+  input { flex:1; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:var(--card); }
+  button { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); font:inherit; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th { text-align:left; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted);
+       padding:10px 12px; border-bottom:1px solid var(--line); background:#fbfbf9; cursor:pointer; user-select:none; }
+  td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.row { cursor:pointer; } tr.row:hover { background:#fafaf7; }
+  tr.detail { display:none; background:#fcfcfa; } tr.detail.open { display:table-row; }
+  .strong { font-weight:600; } .muted { color:var(--muted); font-weight:400; }
+  .mono, code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .badge.ready { background:var(--ready); } .badge.partial { background:var(--partial); }
+  .badge.not_ready { background:var(--notready); } .badge.error { background:var(--error); }
+  .cols { display:grid; grid-template-columns:1fr 1.2fr; gap:24px; }
+  @media (max-width:800px) { .cols { grid-template-columns:1fr; } }
+  ul { margin:0 0 12px; padding-left:18px; } li { overflow-wrap:anywhere; }
+  dl { margin:0; display:grid; grid-template-columns:150px 1fr; gap:6px 12px; }
+  dt { color:var(--muted); font-size:12px; } dd { margin:0; overflow-wrap:anywhere; }
+  .chip { display:inline-block; font:11px ui-monospace,Menlo,Consolas,monospace; padding:1px 6px; margin:1px 0;
+          border:1px solid var(--line); border-radius:4px; background:#fff; }
+  .chip.pq { border-color:var(--ready); color:var(--ready); font-weight:600; }
+  .chip.high { border-color:var(--notready); color:var(--notready); }
+  .chip.low { border-color:var(--partial); color:var(--partial); border-style:dashed; }
+  .sev { display:inline-block; font-size:12px; font-weight:600; padding:0 6px; border-radius:4px; }
+  .sev.high { color:var(--notready); background:#fbeaea; } .sev.low { color:var(--partial); background:#fdf3e3; }
+  .legend { color:var(--muted); font-size:12px; margin-top:16px; }
+  @media print { tr.detail { display:table-row; } .tools { display:none; } }
+</style></head>
+<body><div class="wrap">
+  <h1>IPsec/IKEv2 Post-Quantum Readiness Report</h1>
+  <div class="sub">Generated 2026-12-07 01:45 UTC · 5 gateway(s) · scan took 98.2s ·
+    ikev2_pqc_scan 1.0</div>
+  <div class="tiles">
+    <div class="tile" data-f="all"><div class="n">25%</div><div class="l">of responding gateways PQ ready</div></div>
+    <div class="tile ready" data-f="ready"><div class="n">1</div><div class="l">PQ ready (ML-KEM negotiated)</div></div>
+    <div class="tile partial" data-f="partial"><div class="n">1</div><div class="l">Partial</div></div>
+    <div class="tile not_ready" data-f="not_ready"><div class="n">2</div><div class="l">Not ready</div></div>
+    <div class="tile error" data-f="error"><div class="n">1</div><div class="l">Unassessed (no answer / all rejected)</div></div>
+  </div>
+  <div class="bar"><span style="width:20.00%;background:var(--ready)"></span><span style="width:20.00%;background:var(--partial)"></span><span style="width:40.00%;background:var(--notready)"></span><span style="width:20.00%;background:var(--error)"></span></div>
+  <div class="tools">
+    <input id="q" placeholder="Filter by gateway, IP, vendor or status…" oninput="apply()">
+    <button onclick="expandAll(true)">Expand all</button><button onclick="expandAll(false)">Collapse all</button>
+  </div>
+  <table><thead><tr><th data-k="0">Status</th><th data-k="1">Gateway</th><th data-k="2">Vendor IDs</th>
+    <th data-k="3">Modern initiator gets</th><th data-k="4">ML-KEM accepted</th><th data-k="5">IKEv1</th>
+    <th data-k="6">Other issues</th></tr></thead>
+  <tbody>
+        <tr class="row" data-status="not_ready" data-search="127.0.0.3 127.0.0.3 xauth dead peer detection (rfc 3706) not ready" onclick="toggle(0)">
+          <td><span class="badge not_ready">Not ready</span></td>
+          <td class="strong">127.0.0.3<div class="muted mono">127.0.0.3</div></td>
+          <td>XAUTH</td>
+          <td><span class="chip ">MODP-2048</span></td>
+          <td>—</td>
+          <td><span class="sev high">yes</span></td>
+          <td data-sort="5001"><span class="sev high">5 high</span> <span class="sev low">1 low</span></td>
+        </tr>
+        <tr class="detail" id="d0"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>No post-quantum key exchange. A PQ-capable initiator gets classical MODP-2048.</li><li>Doesn&#x27;t advertise IKE_INTERMEDIATE (RFC 9242), which RFC 9370 additional key exchanges need.</li><li>The gateway started dropping probes part-way through (a per-peer limit on half-open IKE SAs). The scanner waited and retried, but later results may be incomplete. Re-run with --workers 1 --delay 10 for this gateway if anything looks missing.</li><li>The gateway software supports post-quantum preshared keys (RFC 8784 PPK). That protects only peers with a PPK configured, which the scanner can&#x27;t see, so it doesn&#x27;t change the status.</li><li>High: DH group MODP-1024 accepted – too small or deprecated (RFC 8247).</li><li>High: DH group MODP-1536 accepted – too small or deprecated (RFC 8247).</li><li>High: 3DES encryption accepted – broken.</li><li>High: MD5 PRF/integrity accepted – broken.</li><li>High: IKEv1 enabled – deprecated (RFC 9395) and has no PQ key exchange.</li><li>Low: SHA-1 PRF/integrity accepted – deprecated, but not practically broken.</li></ul>
+            <h4>Recommended actions</h4><ul><li>Upgrade the VPN gateway to a version that supports IKEv2 multiple key exchanges (RFC 9370) with ML-KEM-768 (transform 36), and add it to the IKE proposals. Where that isn&#x27;t available yet, RFC 8784 post-quantum preshared keys are an interim option.</li><li>Disable IKEv1 once no peers depend on it.</li><li>Remove the weak DH groups and algorithms from the gateway&#x27;s proposals.</li></ul></div>
+          <div><dl>
+              <dt>Address</dt><dd>127.0.0.3 UDP 500</dd>
+              <dt>IKEv2</dt><dd>yes · PPK (RFC 8784)</dd>
+              <dt>Modern initiator gets</dt><dd><span class="chip ">MODP-2048</span></dd>
+              <dt>Cipher suite chosen</dt><dd>AES-CBC-256 · PRF HMAC-SHA2-256 · HMAC-SHA2-256-128</dd>
+              <dt>ML-KEM accepted</dt><dd>—</dd>
+              <dt>Classical groups</dt><dd>—</dd>
+              <dt>Weak options accepted</dt><dd><span class="chip high">MODP-1024</span> <span class="chip high">MODP-1536</span><span class="chip high">3DES encryption</span> <span class="chip high">MD5 PRF/integrity</span> <span class="chip low">SHA-1 PRF/integrity</span></dd>
+              <dt>IKEv1</dt><dd>accepted</dd>
+              <dt>Vendor IDs</dt><dd>XAUTH<br>Dead Peer Detection (RFC 3706)</dd>
+              <dt>Probes sent</dt><dd>30</dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="not_ready" data-search="127.0.0.4 127.0.0.4  not ready" onclick="toggle(1)">
+          <td><span class="badge not_ready">Not ready</span></td>
+          <td class="strong">127.0.0.4<div class="muted mono">127.0.0.4</div></td>
+          <td></td>
+          <td><span class="chip ">Curve25519</span></td>
+          <td>—</td>
+          <td>no</td>
+          <td data-sort="0"><span class="muted">clean</span></td>
+        </tr>
+        <tr class="detail" id="d1"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>No post-quantum key exchange. A PQ-capable initiator gets classical Curve25519.</li><li>Doesn&#x27;t advertise IKE_INTERMEDIATE (RFC 9242), which RFC 9370 additional key exchanges need.</li><li>The IKE daemon answers IKEv1 but rejected every proposal (NO-PROPOSAL-CHOSEN), so IKEv1 is probably disabled for unknown peers.</li><li>The gateway software supports post-quantum preshared keys (RFC 8784 PPK). That protects only peers with a PPK configured, which the scanner can&#x27;t see, so it doesn&#x27;t change the status.</li></ul>
+            <h4>Recommended actions</h4><ul><li>Upgrade the VPN gateway to a version that supports IKEv2 multiple key exchanges (RFC 9370) with ML-KEM-768 (transform 36), and add it to the IKE proposals. Where that isn&#x27;t available yet, RFC 8784 post-quantum preshared keys are an interim option.</li></ul></div>
+          <div><dl>
+              <dt>Address</dt><dd>127.0.0.4 UDP 500</dd>
+              <dt>IKEv2</dt><dd>yes · PPK (RFC 8784)</dd>
+              <dt>Modern initiator gets</dt><dd><span class="chip ">Curve25519</span></dd>
+              <dt>Cipher suite chosen</dt><dd>AES-GCM-16-256 · PRF HMAC-SHA2-384</dd>
+              <dt>ML-KEM accepted</dt><dd>—</dd>
+              <dt>Classical groups</dt><dd>—</dd>
+              <dt>Weak options accepted</dt><dd>—</dd>
+              <dt>IKEv1</dt><dd>no answer</dd>
+              <dt>Vendor IDs</dt><dd>—</dd>
+              <dt>Probes sent</dt><dd>24</dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="partial" data-search="127.0.0.2 127.0.0.2  partial" onclick="toggle(2)">
+          <td><span class="badge partial">Partial</span></td>
+          <td class="strong">127.0.0.2<div class="muted mono">127.0.0.2</div></td>
+          <td></td>
+          <td><span class="chip ">Curve25519</span></td>
+          <td><span class="chip pq">ML-KEM-768</span> <span class="chip pq">ML-KEM-1024</span></td>
+          <td>no</td>
+          <td data-sort="0"><span class="muted">clean</span></td>
+        </tr>
+        <tr class="detail" id="d2"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Accepts ML-KEM-768, ML-KEM-1024, but when ML-KEM is optional it chooses classical-only key exchange.</li><li>The gateway started dropping probes part-way through (a per-peer limit on half-open IKE SAs). The scanner waited and retried, but later results may be incomplete. Re-run with --workers 1 --delay 10 for this gateway if anything looks missing.</li><li>The IKE daemon answers IKEv1 but rejected every proposal (NO-PROPOSAL-CHOSEN), so IKEv1 is probably disabled for unknown peers.</li><li>The gateway software supports post-quantum preshared keys (RFC 8784 PPK). That protects only peers with a PPK configured, which the scanner can&#x27;t see, so it doesn&#x27;t change the status.</li></ul>
+            <h4>Recommended actions</h4><ul><li>Make the ML-KEM additional key exchange preferred (or mandatory) in the gateway&#x27;s IKE proposals.</li></ul></div>
+          <div><dl>
+              <dt>Address</dt><dd>127.0.0.2 UDP 500</dd>
+              <dt>IKEv2</dt><dd>yes · PPK (RFC 8784)</dd>
+              <dt>Modern initiator gets</dt><dd><span class="chip ">Curve25519</span></dd>
+              <dt>Cipher suite chosen</dt><dd>AES-GCM-16-256 · PRF HMAC-SHA2-384</dd>
+              <dt>ML-KEM accepted</dt><dd><span class="chip pq">ML-KEM-768</span> <span class="chip pq">ML-KEM-1024</span></dd>
+              <dt>Classical groups</dt><dd>—</dd>
+              <dt>Weak options accepted</dt><dd>—</dd>
+              <dt>IKEv1</dt><dd>no answer</dd>
+              <dt>Vendor IDs</dt><dd>—</dd>
+              <dt>Probes sent</dt><dd>18</dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="error" data-search="127.0.0.9 127.0.0.9  unassessed" onclick="toggle(3)">
+          <td><span class="badge error">Unassessed</span></td>
+          <td class="strong">127.0.0.9<div class="muted mono">127.0.0.9</div></td>
+          <td></td>
+          <td>—</td>
+          <td>—</td>
+          <td>no</td>
+          <td data-sort="0">—</td>
+        </tr>
+        <tr class="detail" id="d3"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>The gateway answers IKEv2 but rejected every proposal offered (NO_PROPOSAL_CHOSEN), so its PQ support can&#x27;t be assessed from here. It may only accept specific peers (by IP) or algorithms the scanner doesn&#x27;t offer.</li><li>The IKE daemon answers IKEv1 but rejected every proposal (NO-PROPOSAL-CHOSEN), so IKEv1 is probably disabled for unknown peers.</li></ul>
+            <h4>Recommended actions</h4><ul><li>Scan from an address the gateway accepts as a peer, or check its IKE proposal configuration directly.</li></ul></div>
+          <div></div></div></td></tr>
+        <tr class="row" data-status="ready" data-search="127.0.0.1 127.0.0.1  pq ready" onclick="toggle(4)">
+          <td><span class="badge ready">PQ ready</span></td>
+          <td class="strong">127.0.0.1<div class="muted mono">127.0.0.1</div></td>
+          <td></td>
+          <td><span class="chip ">Curve25519</span> + <span class="chip pq">ML-KEM-768</span></td>
+          <td><span class="chip pq">ML-KEM-768</span></td>
+          <td>no</td>
+          <td data-sort="0"><span class="muted">clean</span></td>
+        </tr>
+        <tr class="detail" id="d4"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>A PQ-capable initiator negotiates Curve25519 + ML-KEM-768 (hybrid ML-KEM).</li><li>The IKE daemon answers IKEv1 but rejected every proposal (NO-PROPOSAL-CHOSEN), so IKEv1 is probably disabled for unknown peers.</li><li>The gateway software supports post-quantum preshared keys (RFC 8784 PPK). That protects only peers with a PPK configured, which the scanner can&#x27;t see, so it doesn&#x27;t change the status.</li></ul>
+            </div>
+          <div><dl>
+              <dt>Address</dt><dd>127.0.0.1 UDP 500</dd>
+              <dt>IKEv2</dt><dd>yes · IKE_INTERMEDIATE · PPK (RFC 8784)</dd>
+              <dt>Modern initiator gets</dt><dd><span class="chip ">Curve25519</span> + <span class="chip pq">ML-KEM-768</span></dd>
+              <dt>Cipher suite chosen</dt><dd>AES-GCM-16-256 · PRF HMAC-SHA2-384</dd>
+              <dt>ML-KEM accepted</dt><dd><span class="chip pq">ML-KEM-768</span></dd>
+              <dt>Classical groups</dt><dd>—</dd>
+              <dt>Weak options accepted</dt><dd>—</dd>
+              <dt>IKEv1</dt><dd>no answer</dd>
+              <dt>Vendor IDs</dt><dd>—</dd>
+              <dt>Probes sent</dt><dd>13</dd>
+            </dl></div></div></td></tr></tbody></table>
+  <p class="legend">
+    <b>Modern initiator gets</b> is the key exchange the gateway picks when offered Curve25519/ECP/MODP plus an optional
+    ML-KEM additional key exchange (RFC 9370), as a PQ-capable client such as strongSwan 6 would.
+    <b>PQ ready</b>: hybrid ML-KEM is negotiated. <b>Partial</b>: ML-KEM is accepted, but only when the initiator insists on it. <b>Not ready</b>: classical key exchange only, or IKEv1 only.
+    <b>Unassessed</b>: no answer, which over UDP can mean a firewall, no IKE service, or a gateway that ignores unknown peers.
+    It also covers a gateway that rejected every proposal, typically one that only talks to known peer addresses.
+    Support for RFC 8784 post-quantum preshared keys (PPK) is shown but doesn't change the status, because whether a
+    PPK is configured for a given peer isn't visible from outside. IKE authentication (certificates, PSKs) isn't covered: post-quantum signatures for IKEv2
+    are still being standardised. Click a row for details.
+  </p>
+</div><script>
+  let filter = "all";
+  function toggle(i) { document.getElementById("d"+i).classList.toggle("open"); }
+  function expandAll(on) { document.querySelectorAll("tr.detail").forEach(r => {
+      if (r.previousElementSibling.style.display !== "none") r.classList.toggle("open", on); }); }
+  function apply() {
+    const q = document.getElementById("q").value.toLowerCase().trim();
+    document.querySelectorAll("tr.row").forEach(r => {
+      const ok = (filter === "all" || r.dataset.status === filter) && (!q || r.dataset.search.includes(q));
+      r.style.display = ok ? "" : "none";
+      if (!ok) r.nextElementSibling.classList.remove("open");
+    });
+  }
+  document.querySelectorAll(".tile").forEach(t => t.onclick = () => {
+    filter = (filter === t.dataset.f) ? "all" : t.dataset.f;
+    document.querySelectorAll(".tile").forEach(x => x.classList.toggle("active", x.dataset.f === filter && filter !== "all"));
+    apply();
+  });
+  const dir = {};
+  document.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = +th.dataset.k, tb = document.querySelector("tbody");
+    dir[k] = !dir[k];
+    const pairs = [...tb.querySelectorAll("tr.row")].map(r => [r, r.nextElementSibling]);
+    pairs.sort((a, b) => {
+      const ca = a[0].children[k], cb = b[0].children[k];
+      const x = ca.dataset.sort !== undefined ? +ca.dataset.sort : ca.innerText.toLowerCase();
+      const y = cb.dataset.sort !== undefined ? +cb.dataset.sort : cb.innerText.toLowerCase();
+      return (x < y ? -1 : x > y ? 1 : 0) * (dir[k] ? 1 : -1);
+    });
+    pairs.forEach(([r, d]) => { tb.appendChild(r); tb.appendChild(d); });
+  });
+</script></body></html>

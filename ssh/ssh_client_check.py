@@ -282,7 +282,8 @@ def assess_client(rec, check_strict=True):
                         "even with PQ-ready servers.")
         line = suggested_kex_line(kex)
         target = rec.get("applies_to", "")
-        where = (f"in the 'Host {target}' block of the SSH config" if target and not target.startswith(("default", "live"))
+        per_host = rec.get("method", "").startswith("config") and target and not target.startswith("default")
+        where = (f"in the 'Host {target}' block of the SSH config" if per_host
                  else "in ~/.ssh/config under 'Host *' (or the system ssh_config)")
         if ver or "openssh" in sw.lower():
             recs.append(f"Move the PQ algorithm to the front of KexAlgorithms {where}:  {line}")
