@@ -23,6 +23,8 @@ specific fixes, plus high/low findings for legacy cryptography.
 
 📖 **[User Guide](docs/USER_GUIDE.md)**: concepts, every tool in detail, reading results, a remediation playbook, a full-assessment walkthrough, and troubleshooting.
 
+🛠️ **[Workbench design](docs/WORKBENCH_DESIGN.md)** (in progress): a self-hosted web workbench (Docker or plain install) that runs these tools on a schedule and tracks progress over time.
+
 ## Why
 
 A cryptographically relevant quantum computer would break the RSA, Diffie–Hellman
