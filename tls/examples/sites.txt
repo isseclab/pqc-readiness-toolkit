@@ -1,0 +1,5 @@
+# One target per line: host, host:port, URL, IP or CIDR. '#' starts a comment.
+www.example.com
+https://app.example.com:8443/login
+api.example.com:443
+10.0.5.10

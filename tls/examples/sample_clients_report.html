@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TLS/HTTPS Client Post-Quantum Readiness (observed)</title><style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e3de;
+          --ready:#1f7a4d; --partial:#b26b00; --notready:#b3261e; --error:#5f6368; }
+  * { box-sizing:border-box; font-feature-settings:"calt" 0, "liga" 0 !important; font-variant-ligatures:none; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1280px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; } h4 { margin:0 0 6px; font-size:13px; }
+  .sub { color:var(--muted); margin-bottom:24px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; cursor:pointer; }
+  .tile.active { outline:2px solid var(--ink); }
+  .tile .n { font-size:28px; font-weight:650; } .tile .l { color:var(--muted); font-size:13px; }
+  .tile.ready .n { color:var(--ready); } .tile.partial .n { color:var(--partial); }
+  .tile.not_ready .n { color:var(--notready); } .tile.error .n { color:var(--error); }
+  .bar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:4px 0 24px; display:flex; }
+  .bar span { display:block; height:100%; }
+  .tools { display:flex; gap:8px; margin-bottom:12px; }
+  input { flex:1; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:var(--card); }
+  button { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); font:inherit; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th { text-align:left; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted);
+       padding:10px 12px; border-bottom:1px solid var(--line); background:#fbfbf9; cursor:pointer; user-select:none; }
+  td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.row { cursor:pointer; } tr.row:hover { background:#fafaf7; }
+  tr.detail { display:none; background:#fcfcfa; } tr.detail.open { display:table-row; }
+  .strong { font-weight:600; } .muted { color:var(--muted); font-weight:400; }
+  .mono, code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .badge.ready { background:var(--ready); } .badge.partial { background:var(--partial); }
+  .badge.not_ready { background:var(--notready); } .badge.error { background:var(--error); }
+  .cols { display:grid; grid-template-columns:1fr 1.2fr; gap:24px; }
+  @media (max-width:800px) { .cols { grid-template-columns:1fr; } }
+  ul { margin:0 0 12px; padding-left:18px; } li { overflow-wrap:anywhere; }
+  dl { margin:0; display:grid; grid-template-columns:120px 1fr; gap:6px 12px; }
+  dt { color:var(--muted); font-size:12px; } dd { margin:0; overflow-wrap:anywhere; }
+  .chip { display:inline-block; font:11px ui-monospace,Menlo,Consolas,monospace; padding:1px 6px; margin:1px 0;
+          border:1px solid var(--line); border-radius:4px; background:#fff; }
+  .chip.pq { border-color:var(--ready); color:var(--ready); font-weight:600; }
+  .chip.draft { border-color:var(--partial); color:var(--partial); }
+  .chip.share { box-shadow:0 0 0 2px #1d1d1b22; }
+  .chip.low { border-color:var(--partial); color:var(--partial); border-style:dashed; }
+  .sev { display:inline-block; font-size:12px; font-weight:600; padding:0 6px; border-radius:4px; }
+  .sev.high { color:var(--notready); background:#fbeaea; } .sev.low { color:var(--partial); background:#fdf3e3; }
+  .machine { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:0 0 12px; }
+  .machine ul { margin:4px 0 0; }
+  .legend { color:var(--muted); font-size:12px; margin-top:16px; }
+  @media print { tr.detail { display:table-row; } .tools { display:none; } }
+</style></head>
+<body><div class="wrap">
+  <h1>TLS/HTTPS Client Post-Quantum Readiness (observed)</h1>
+  <div class="sub">Generated 2026-12-06 22:42 UTC · 9 connection(s) from 1 source(s) · 5 distinct client(s) · tls_pqc_collector 1.0</div>
+  <div class="tiles">
+    <div class="tile" data-f="all"><div class="n">50%</div><div class="l">of clients PQ ready</div></div>
+    <div class="tile ready" data-f="ready"><div class="n">2</div><div class="l">PQ ready (ML-KEM key share)</div></div>
+    <div class="tile partial" data-f="partial"><div class="n">0</div><div class="l">Partial</div></div>
+    <div class="tile not_ready" data-f="not_ready"><div class="n">2</div><div class="l">Not ready</div></div>
+    <div class="tile error" data-f="error"><div class="n">1</div><div class="l">Errors</div></div>
+  </div>
+  <div class="bar"><span style="width:40.00%;background:var(--ready)"></span><span style="width:0.00%;background:var(--partial)"></span><span style="width:40.00%;background:var(--notready)"></span><span style="width:20.00%;background:var(--error)"></span></div>
+  
+  <div class="tools">
+    <input id="q" placeholder="Filter by machine, client, software or status…" oninput="apply()">
+    <button onclick="expandAll(true)">Expand all</button><button onclick="expandAll(false)">Collapse all</button>
+  </div>
+  <table><thead><tr><th data-k="0">Status</th><th data-k="1">Source</th><th data-k="2">Client</th>
+    <th data-k="3">Seen</th><th data-k="4">Key shares sent</th><th data-k="5">PQ groups offered</th>
+    <th data-k="6">Other issues</th></tr></thead>
+  <tbody>
+        <tr class="row" data-status="not_ready" data-search="127.0.0.1 curl 8.5.0 1× · last 2026-12-06 22:39 curl/8.5.0 curl/8.5.0 not ready" onclick="toggle(0)">
+          <td><span class="badge not_ready">Not ready</span></td>
+          <td class="strong">127.0.0.1</td>
+          <td>curl 8.5.0<div class="muted mono">curl/8.5.0</div></td>
+          <td>1× · last 2026-12-06 22:39</td>
+          <td><span class="chip share" title="key share sent">x25519</span></td>
+          <td>—</td>
+          <td data-sort="0"><span class="muted">clean</span></td>
+        </tr>
+        <tr class="detail" id="d0"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Classical key exchange only (offers x25519, secp256r1, x448, secp521r1, secp384r1, ffdhe2048).</li></ul>
+            <h4>Recommended actions</h4><ul><li>This client uses OpenSSL older than 3.5 (or a build without ML-KEM). OpenSSL 3.5+ offers X25519MLKEM768 with a key share by default: upgrade the OS/runtime, or use a build linked against OpenSSL 3.5+.</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:39:49+00:00, last seen 2026-12-06T22:39:49+00:00, 1 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code>curl/8.5.0</code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Groups offered</dt><dd><span class="chip share" title="key share sent">x25519</span> <span class="chip">secp256r1</span> <span class="chip">x448</span> <span class="chip">secp521r1</span> <span class="chip">secp384r1</span> <span class="chip">ffdhe2048</span> <span class="chip">ffdhe3072</span> <span class="chip">ffdhe4096</span> <span class="chip">ffdhe6144</span> <span class="chip">ffdhe8192</span></dd>
+              <dt>Key shares sent</dt><dd><span class="chip share" title="key share sent">x25519</span></dd>
+              <dt>TLS versions</dt><dd><span class="chip">TLS 1.3</span> <span class="chip">TLS 1.2</span></dd>
+              <dt>ALPN / SNI</dt><dd>h2, http/1.1 / —</dd>
+              <dt>User agent</dt><dd>curl/8.5.0</dd>
+              <dt>Handshake</dt><dd>completed (TLSv1.3)</dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="not_ready" data-search="127.0.0.1 unknown tls client (no http request) 1× · last 2026-12-06 22:39   not ready" onclick="toggle(1)">
+          <td><span class="badge not_ready">Not ready</span></td>
+          <td class="strong">127.0.0.1</td>
+          <td>unknown TLS client (no HTTP request)</td>
+          <td>1× · last 2026-12-06 22:39</td>
+          <td><span class="chip share" title="key share sent">x25519</span> <span class="chip share" title="key share sent">secp256r1</span></td>
+          <td>—</td>
+          <td data-sort="0"><span class="muted">clean</span></td>
+        </tr>
+        <tr class="detail" id="d1"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Classical key exchange only (offers x25519, secp256r1, secp384r1, secp521r1, x448, ffdhe2048).</li></ul>
+            <h4>Recommended actions</h4><ul><li>Upgrade this client or its TLS library to a version that offers X25519MLKEM768.</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:39:50+00:00, last seen 2026-12-06T22:39:50+00:00, 1 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code></code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Groups offered</dt><dd><span class="chip share" title="key share sent">x25519</span> <span class="chip share" title="key share sent">secp256r1</span> <span class="chip">secp384r1</span> <span class="chip">secp521r1</span> <span class="chip">x448</span> <span class="chip">ffdhe2048</span> <span class="chip">ffdhe3072</span> <span class="chip">ffdhe4096</span> <span class="chip">ffdhe6144</span> <span class="chip">ffdhe8192</span></dd>
+              <dt>Key shares sent</dt><dd><span class="chip share" title="key share sent">x25519</span> <span class="chip share" title="key share sent">secp256r1</span></dd>
+              <dt>TLS versions</dt><dd><span class="chip">TLS 1.3</span> <span class="chip">TLS 1.2</span></dd>
+              <dt>ALPN / SNI</dt><dd>— / —</dd>
+              
+              <dt>Handshake</dt><dd>not completed (SSLError)</dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="error" data-search="127.0.0.1 (no tls clienthello) 1× · last 2026-12-06 22:39   error" onclick="toggle(2)">
+          <td><span class="badge error">Error</span></td>
+          <td class="strong">127.0.0.1</td>
+          <td>(no TLS ClientHello)</td>
+          <td>1× · last 2026-12-06 22:39</td>
+          <td>—</td>
+          <td>—</td>
+          <td data-sort="0">—</td>
+        </tr>
+        <tr class="detail" id="d2"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>ValueError: not a TLS ClientHello (plain HTTP or another protocol?)</li></ul>
+            <h4>Recommended actions</h4><ul><li>Probably plain HTTP, a port scan or a health check. Ignore unless you expected a real client from this address.</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:39:50+00:00, last seen 2026-12-06T22:39:50+00:00, 1 connection(s).</li></ul></div>
+          <div></div></div></td></tr>
+        <tr class="row" data-status="ready" data-search="127.0.0.1 chrome 158 on linux 4× · last 2026-12-06 22:39 mozilla/5.0 (x11; linux x86_64) applewebkit/537.36 (khtml, like gecko) headlesschrome/158.0.0.0 safari/537.36 mozilla/5.0 (x11; linux x86_64) applewebkit/537.36 (khtml, like gecko) headlesschrome/158.0.0.0 safari/537.36 pq ready" onclick="toggle(3)">
+          <td><span class="badge ready">PQ ready</span></td>
+          <td class="strong">127.0.0.1</td>
+          <td>Chrome 158 on Linux<div class="muted mono">Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.</div></td>
+          <td>4× · last 2026-12-06 22:39</td>
+          <td><span class="chip pq share" title="key share sent">X25519MLKEM768</span> <span class="chip share" title="key share sent">x25519</span></td>
+          <td><span class="chip pq share">X25519MLKEM768</span></td>
+          <td data-sort="0"><span class="muted">clean</span></td>
+        </tr>
+        <tr class="detail" id="d3"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul>
+            
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:39:49+00:00, last seen 2026-12-06T22:39:50+00:00, 4 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code>Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36</code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Groups offered</dt><dd><span class="chip pq share" title="key share sent">X25519MLKEM768</span> <span class="chip share" title="key share sent">x25519</span> <span class="chip">secp256r1</span> <span class="chip">secp384r1</span></dd>
+              <dt>Key shares sent</dt><dd><span class="chip pq share" title="key share sent">X25519MLKEM768</span> <span class="chip share" title="key share sent">x25519</span></dd>
+              <dt>TLS versions</dt><dd><span class="chip">TLS 1.3</span> <span class="chip">TLS 1.2</span></dd>
+              <dt>ALPN / SNI</dt><dd>h2, http/1.1 / —</dd>
+              <dt>User agent</dt><dd>Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36</dd>
+              <dt>Handshake</dt><dd>completed (TLSv1.3)</dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="ready" data-search="127.0.0.1 python urllib 3.13 2× · last 2026-12-06 22:39 python-urllib/3.13 python-urllib/3.13 pq ready" onclick="toggle(4)">
+          <td><span class="badge ready">PQ ready</span></td>
+          <td class="strong">127.0.0.1</td>
+          <td>Python urllib 3.13<div class="muted mono">Python-urllib/3.13</div></td>
+          <td>2× · last 2026-12-06 22:39</td>
+          <td><span class="chip pq share" title="key share sent">X25519MLKEM768</span> <span class="chip share" title="key share sent">x25519</span></td>
+          <td><span class="chip pq share">X25519MLKEM768</span></td>
+          <td data-sort="0"><span class="muted">clean</span></td>
+        </tr>
+        <tr class="detail" id="d4"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Offers X25519MLKEM768 and sends a key share for X25519MLKEM768, so PQ-ready servers negotiate it directly.</li></ul>
+            
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:39:49+00:00, last seen 2026-12-06T22:39:49+00:00, 2 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code>Python-urllib/3.13</code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Groups offered</dt><dd><span class="chip pq share" title="key share sent">X25519MLKEM768</span> <span class="chip share" title="key share sent">x25519</span> <span class="chip">secp256r1</span> <span class="chip">x448</span> <span class="chip">secp384r1</span> <span class="chip">secp521r1</span> <span class="chip">ffdhe2048</span> <span class="chip">ffdhe3072</span></dd>
+              <dt>Key shares sent</dt><dd><span class="chip pq share" title="key share sent">X25519MLKEM768</span> <span class="chip share" title="key share sent">x25519</span></dd>
+              <dt>TLS versions</dt><dd><span class="chip">TLS 1.3</span> <span class="chip">TLS 1.2</span></dd>
+              <dt>ALPN / SNI</dt><dd>— / —</dd>
+              <dt>User agent</dt><dd>Python-urllib/3.13</dd>
+              <dt>Handshake</dt><dd>completed (TLSv1.3)</dd>
+            </dl></div></div></td></tr></tbody></table>
+  <p class="legend">
+    <b>PQ ready</b>: the client offers a hybrid ML-KEM group and sends a key share for it, so PQ-ready servers
+    use it straight away. <b>Partial</b>: it lists ML-KEM without a key share (PQ only happens if the server
+    insists), or offers only the obsolete Kyber draft. <b>Not ready</b>: classical groups only, or no TLS 1.3.
+    In the details, PQ groups are green, the obsolete draft is amber, and groups with a key share are outlined.
+    Each row is a distinct ClientHello from one source address. Client names come from the HTTP User-Agent when the client made a request.
+  </p>
+</div><script>
+  let filter = "all";
+  function toggle(i) { document.getElementById("d"+i).classList.toggle("open"); }
+  function expandAll(on) { document.querySelectorAll("tr.detail").forEach(r => {
+      if (r.previousElementSibling.style.display !== "none") r.classList.toggle("open", on); }); }
+  function apply() {
+    const q = document.getElementById("q").value.toLowerCase().trim();
+    document.querySelectorAll("tr.row").forEach(r => {
+      const ok = (filter === "all" || r.dataset.status === filter) && (!q || r.dataset.search.includes(q));
+      r.style.display = ok ? "" : "none";
+      if (!ok) r.nextElementSibling.classList.remove("open");
+    });
+  }
+  document.querySelectorAll(".tile").forEach(t => t.onclick = () => {
+    filter = (filter === t.dataset.f) ? "all" : t.dataset.f;
+    document.querySelectorAll(".tile").forEach(x => x.classList.toggle("active", x.dataset.f === filter && filter !== "all"));
+    apply();
+  });
+  const dir = {};
+  document.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = +th.dataset.k, tb = document.querySelector("tbody");
+    dir[k] = !dir[k];
+    const pairs = [...tb.querySelectorAll("tr.row")].map(r => [r, r.nextElementSibling]);
+    pairs.sort((a, b) => {
+      const ca = a[0].children[k], cb = b[0].children[k];
+      const x = ca.dataset.sort !== undefined ? +ca.dataset.sort : ca.innerText.toLowerCase();
+      const y = cb.dataset.sort !== undefined ? +cb.dataset.sort : cb.innerText.toLowerCase();
+      return (x < y ? -1 : x > y ? 1 : 0) * (dir[k] ? 1 : -1);
+    });
+    pairs.forEach(([r, d]) => { tb.appendChild(r); tb.appendChild(d); });
+  });
+</script></body></html>

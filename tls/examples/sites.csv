@@ -1,0 +1,4 @@
+url,port,sni,owner,environment
+https://www.example.com,,,web-team,prod
+app.example.com,8443,,app-team,prod
+10.0.5.10,443,intranet.example.com,infra,prod

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSH Client Post-Quantum Readiness (observed)</title><style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e3de;
+          --ready:#1f7a4d; --partial:#b26b00; --notready:#b3261e; --error:#5f6368; }
+  * { box-sizing:border-box; font-feature-settings:"calt" 0, "liga" 0 !important; font-variant-ligatures:none; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1280px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; } h4 { margin:0 0 6px; font-size:13px; }
+  .sub { color:var(--muted); margin-bottom:24px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; cursor:pointer; }
+  .tile.active { outline:2px solid var(--ink); }
+  .tile .n { font-size:28px; font-weight:650; } .tile .l { color:var(--muted); font-size:13px; }
+  .tile.ready .n { color:var(--ready); } .tile.partial .n { color:var(--partial); }
+  .tile.not_ready .n { color:var(--notready); } .tile.error .n { color:var(--error); }
+  .bar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:4px 0 24px; display:flex; }
+  .bar span { display:block; height:100%; }
+  .tools { display:flex; gap:8px; margin-bottom:12px; }
+  input { flex:1; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:var(--card); }
+  button { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); font:inherit; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th { text-align:left; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted);
+       padding:10px 12px; border-bottom:1px solid var(--line); background:#fbfbf9; cursor:pointer; user-select:none; }
+  td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.row { cursor:pointer; } tr.row:hover { background:#fafaf7; }
+  tr.detail { display:none; background:#fcfcfa; } tr.detail.open { display:table-row; }
+  .strong { font-weight:600; } .muted { color:var(--muted); font-weight:400; }
+  .mono, code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .badge.ready { background:var(--ready); } .badge.partial { background:var(--partial); }
+  .badge.not_ready { background:var(--notready); } .badge.error { background:var(--error); }
+  .cols { display:grid; grid-template-columns:1fr 1.4fr; gap:24px; }
+  @media (max-width:800px) { .cols { grid-template-columns:1fr; } }
+  ul { margin:0 0 12px; padding-left:18px; } li { overflow-wrap:anywhere; }
+  dl { margin:0; display:grid; grid-template-columns:110px 1fr; gap:6px 12px; }
+  dt { color:var(--muted); font-size:12px; } dd { margin:0; overflow-wrap:anywhere; }
+  .chip { display:inline-block; font:11px ui-monospace,Menlo,Consolas,monospace; padding:1px 6px; margin:1px 0;
+          border:1px solid var(--line); border-radius:4px; background:#fff; }
+  .chip.pq { border-color:var(--ready); color:var(--ready); font-weight:600; }
+  .chip.first { box-shadow:0 0 0 2px #1d1d1b22; }
+  .chip.high { border-color:var(--notready); color:var(--notready); }
+  .chip.low { border-color:var(--partial); color:var(--partial); border-style:dashed; }
+  .sev { display:inline-block; font-size:12px; font-weight:600; padding:0 6px; border-radius:4px; }
+  .sev.high { color:var(--notready); background:#fbeaea; } .sev.low { color:var(--partial); background:#fdf3e3; }
+  .machine { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:0 0 12px; }
+  .machine ul { margin:4px 0 0; }
+  .legend { color:var(--muted); font-size:12px; margin-top:16px; }
+  @media print { tr.detail { display:table-row; } .tools { display:none; } }
+</style></head>
+<body><div class="wrap">
+  <h1>SSH Client Post-Quantum Readiness (observed)</h1>
+  <div class="sub">Generated 2026-12-06 22:43 UTC · 7 connection(s) from 1 source(s) · 6 distinct client(s) · ssh_pqc_collector 1.0</div>
+  <div class="tiles">
+    <div class="tile" data-f="all"><div class="n">20%</div><div class="l">of clients prefer ML-KEM</div></div>
+    <div class="tile ready" data-f="ready"><div class="n">1</div><div class="l">PQ ready (ML-KEM first)</div></div>
+    <div class="tile partial" data-f="partial"><div class="n">2</div><div class="l">Partial (sntrup761 first)</div></div>
+    <div class="tile not_ready" data-f="not_ready"><div class="n">2</div><div class="l">Not ready (classical first)</div></div>
+    <div class="tile error" data-f="error"><div class="n">1</div><div class="l">Errors</div></div>
+  </div>
+  <div class="bar"><span style="width:16.67%;background:var(--ready)"></span><span style="width:33.33%;background:var(--partial)"></span><span style="width:33.33%;background:var(--notready)"></span><span style="width:16.67%;background:var(--error)"></span></div>
+  
+  <div class="tools">
+    <input id="q" placeholder="Filter by machine, client, software or status…" oninput="apply()">
+    <button onclick="expandAll(true)">Expand all</button><button onclick="expandAll(false)">Collapse all</button>
+  </div>
+  <table><thead><tr><th data-k="0">Status</th><th data-k="1">Source</th><th data-k="2">Client</th>
+    <th data-k="3">Seen</th><th data-k="4">Preferred KEX</th><th data-k="5">PQ KEX supported</th>
+    <th data-k="6">Legacy algorithms</th></tr></thead>
+  <tbody>
+        <tr class="row" data-status="not_ready" data-search="lab-loopback (127.0.0.1) openssh_9.6p1 ubuntu-3ubuntu13.20 1× · last 2026-12-06 22:29 openssh_9.6p1 ubuntu-3ubuntu13.20 not ready" onclick="toggle(0)">
+          <td><span class="badge not_ready">Not ready</span></td>
+          <td class="strong">lab-loopback (127.0.0.1)</td>
+          <td>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</td>
+          <td>1× · last 2026-12-06 22:29</td>
+          <td class="mono">curve25519-sha256</td>
+          <td class="mono">sntrup761x25519-sha512@openssh.com</td>
+          <td data-sort="4"><span class="sev low">4 low</span></td>
+        </tr>
+        <tr class="detail" id="d0"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Supports sntrup761x25519-sha512@openssh.com but prefers classical curve25519-sha256. Sessions stay classical even with PQ-ready servers.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul>
+            <h4>Recommended actions</h4><ul><li>Move the PQ algorithm to the front of KexAlgorithms in the &#x27;Host 1× · last 2026-12-06 22:29&#x27; block of the SSH config:  KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256</li><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 cannot do ML-KEM. Upgrade the OpenSSH client to 9.9+ (10.0+ for it as the default).</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:29:31+00:00, last seen 2026-12-06T22:29:31+00:00, 1 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code>SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Key exchange</dt><dd><span class="chip first">curve25519-sha256</span> <span class="chip pq">sntrup761x25519-sha512@openssh.com</span> <span class="chip">ext-info-c</span> <span class="chip">kex-strict-c-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip">ssh-ed25519-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp256-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp384-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp521-cert-v01@openssh.com</span> <span class="chip">sk-ssh-ed25519-cert-v01@openssh.com</span> <span class="chip">sk-ecdsa-sha2-nistp256-cert-v01@openssh.com</span> <span class="chip">rsa-sha2-512-cert-v01@openssh.com</span> <span class="chip">rsa-sha2-256-cert-v01@openssh.com</span> <span class="chip">ssh-ed25519</span> <span class="chip">ecdsa-sha2-nistp256</span> <span class="chip">ecdsa-sha2-nistp384</span> <span class="chip">ecdsa-sha2-nistp521</span> <span class="chip">sk-ssh-ed25519@openssh.com</span> <span class="chip">sk-ecdsa-sha2-nistp256@openssh.com</span> <span class="chip">rsa-sha2-512</span> <span class="chip">rsa-sha2-256</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip">chacha20-poly1305@openssh.com</span> <span class="chip">aes128-ctr</span> <span class="chip">aes192-ctr</span> <span class="chip">aes256-ctr</span> <span class="chip">aes128-gcm@openssh.com</span> <span class="chip">aes256-gcm@openssh.com</span></dd>
+              <dt>MACs</dt><dd><span class="chip low" title="low: 64-bit tag">umac-64-etm@openssh.com</span> <span class="chip">umac-128-etm@openssh.com</span> <span class="chip">hmac-sha2-256-etm@openssh.com</span> <span class="chip">hmac-sha2-512-etm@openssh.com</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1-etm@openssh.com</span> <span class="chip low" title="low: 64-bit tag">umac-64@openssh.com</span> <span class="chip">umac-128@openssh.com</span> <span class="chip">hmac-sha2-256</span> <span class="chip">hmac-sha2-512</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span></dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="not_ready" data-search="lab-loopback (127.0.0.1) paramiko_3.4.0 1× · last 2026-12-06 22:29 paramiko_3.4.0 not ready" onclick="toggle(1)">
+          <td><span class="badge not_ready">Not ready</span></td>
+          <td class="strong">lab-loopback (127.0.0.1)</td>
+          <td>paramiko_3.4.0</td>
+          <td>1× · last 2026-12-06 22:29</td>
+          <td class="mono">curve25519-sha256@libssh.org</td>
+          <td class="mono">—</td>
+          <td data-sort="11004"><span class="sev high">11 high</span> <span class="sev low">4 low</span></td>
+        </tr>
+        <tr class="detail" id="d1"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>No post-quantum key exchange offered (prefers curve25519-sha256@libssh.org).</li><li>High: diffie-hellman-group-exchange-sha1 – SHA-1 and possibly weak negotiated groups.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: diffie-hellman-group1-sha1 – 1024-bit DH group with SHA-1.</li><li>High: ssh-dss – DSA: 1024-bit, removed from OpenSSH.</li><li>High: ssh-dss-cert-v01@openssh.com – DSA: 1024-bit, removed from OpenSSH.</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes192-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes256-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: 3des-cbc – 64-bit block cipher (Sweet32).</li><li>High: hmac-md5 – MD5.</li><li>High: hmac-md5-96 – MD5.</li><li>Low: ssh-rsa – accepts RSA host keys signed with SHA-1.</li><li>Low: ssh-rsa-cert-v01@openssh.com – accepts RSA host keys signed with SHA-1.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul>
+            <h4>Recommended actions</h4><ul><li>paramiko_3.4.0: older Paramiko releases have no post-quantum key exchange. Upgrade Paramiko (recent releases prefer mlkem768x25519-sha256) or use the system OpenSSH client.</li><li>These are Paramiko&#x27;s built-in fallbacks. To refuse them, pass disabled_algorithms={&#x27;ciphers&#x27;: [...], &#x27;macs&#x27;: [...], &#x27;kex&#x27;: [...]} to SSHClient.connect()/Transport.</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:29:32+00:00, last seen 2026-12-06T22:29:32+00:00, 1 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code>SSH-2.0-paramiko_3.4.0</code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Key exchange</dt><dd><span class="chip first">curve25519-sha256@libssh.org</span> <span class="chip">ecdh-sha2-nistp256</span> <span class="chip">ecdh-sha2-nistp384</span> <span class="chip">ecdh-sha2-nistp521</span> <span class="chip">diffie-hellman-group16-sha512</span> <span class="chip">diffie-hellman-group-exchange-sha256</span> <span class="chip">diffie-hellman-group14-sha256</span> <span class="chip high" title="high: SHA-1 and possibly weak negotiated groups">diffie-hellman-group-exchange-sha1</span> <span class="chip high" title="high: SHA-1 exchange hash">diffie-hellman-group14-sha1</span> <span class="chip high" title="high: 1024-bit DH group with SHA-1">diffie-hellman-group1-sha1</span> <span class="chip">ext-info-c</span> <span class="chip">kex-strict-c-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip">ssh-ed25519</span> <span class="chip">ecdsa-sha2-nistp256</span> <span class="chip">ecdsa-sha2-nistp384</span> <span class="chip">ecdsa-sha2-nistp521</span> <span class="chip">rsa-sha2-512</span> <span class="chip">rsa-sha2-256</span> <span class="chip low" title="low: accepts RSA host keys signed with SHA-1">ssh-rsa</span> <span class="chip high" title="high: DSA: 1024-bit, removed from OpenSSH">ssh-dss</span> <span class="chip">ssh-ed25519-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp256-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp384-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp521-cert-v01@openssh.com</span> <span class="chip">rsa-sha2-512-cert-v01@openssh.com</span> <span class="chip">rsa-sha2-256-cert-v01@openssh.com</span> <span class="chip low" title="low: accepts RSA host keys signed with SHA-1">ssh-rsa-cert-v01@openssh.com</span> <span class="chip high" title="high: DSA: 1024-bit, removed from OpenSSH">ssh-dss-cert-v01@openssh.com</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip">aes128-ctr</span> <span class="chip">aes192-ctr</span> <span class="chip">aes256-ctr</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes128-cbc</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes192-cbc</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes256-cbc</span> <span class="chip high" title="high: 64-bit block cipher (Sweet32)">3des-cbc</span></dd>
+              <dt>MACs</dt><dd><span class="chip">hmac-sha2-256</span> <span class="chip">hmac-sha2-512</span> <span class="chip">hmac-sha2-256-etm@openssh.com</span> <span class="chip">hmac-sha2-512-etm@openssh.com</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span> <span class="chip high" title="high: MD5">hmac-md5</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1-96</span> <span class="chip high" title="high: MD5">hmac-md5-96</span></dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="partial" data-search="lab-loopback (127.0.0.1) openssh_9.6p1 ubuntu-3ubuntu13.20 2× · last 2026-12-06 22:29 openssh_9.6p1 ubuntu-3ubuntu13.20 partial" onclick="toggle(2)">
+          <td><span class="badge partial">Partial</span></td>
+          <td class="strong">lab-loopback (127.0.0.1)</td>
+          <td>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</td>
+          <td>2× · last 2026-12-06 22:29</td>
+          <td class="mono">sntrup761x25519-sha512@openssh.com</td>
+          <td class="mono">sntrup761x25519-sha512@openssh.com</td>
+          <td data-sort="4"><span class="sev low">4 low</span></td>
+        </tr>
+        <tr class="detail" id="d2"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Prefers sntrup761x25519-sha512@openssh.com: post-quantum hybrid, but not the NIST-standardised ML-KEM.</li><li>Low: umac-64-etm@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul>
+            <h4>Recommended actions</h4><ul><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 cannot do ML-KEM. Upgrade the OpenSSH client to 9.9+ (10.0+ for it as the default).</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:29:31+00:00, last seen 2026-12-06T22:29:35+00:00, 2 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code>SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Key exchange</dt><dd><span class="chip pq first">sntrup761x25519-sha512@openssh.com</span> <span class="chip">curve25519-sha256</span> <span class="chip">curve25519-sha256@libssh.org</span> <span class="chip">ecdh-sha2-nistp256</span> <span class="chip">ecdh-sha2-nistp384</span> <span class="chip">ecdh-sha2-nistp521</span> <span class="chip">diffie-hellman-group-exchange-sha256</span> <span class="chip">diffie-hellman-group16-sha512</span> <span class="chip">diffie-hellman-group18-sha512</span> <span class="chip">diffie-hellman-group14-sha256</span> <span class="chip">ext-info-c</span> <span class="chip">kex-strict-c-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip">ssh-ed25519-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp256-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp384-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp521-cert-v01@openssh.com</span> <span class="chip">sk-ssh-ed25519-cert-v01@openssh.com</span> <span class="chip">sk-ecdsa-sha2-nistp256-cert-v01@openssh.com</span> <span class="chip">rsa-sha2-512-cert-v01@openssh.com</span> <span class="chip">rsa-sha2-256-cert-v01@openssh.com</span> <span class="chip">ssh-ed25519</span> <span class="chip">ecdsa-sha2-nistp256</span> <span class="chip">ecdsa-sha2-nistp384</span> <span class="chip">ecdsa-sha2-nistp521</span> <span class="chip">sk-ssh-ed25519@openssh.com</span> <span class="chip">sk-ecdsa-sha2-nistp256@openssh.com</span> <span class="chip">rsa-sha2-512</span> <span class="chip">rsa-sha2-256</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip">chacha20-poly1305@openssh.com</span> <span class="chip">aes128-ctr</span> <span class="chip">aes192-ctr</span> <span class="chip">aes256-ctr</span> <span class="chip">aes128-gcm@openssh.com</span> <span class="chip">aes256-gcm@openssh.com</span></dd>
+              <dt>MACs</dt><dd><span class="chip low" title="low: 64-bit tag">umac-64-etm@openssh.com</span> <span class="chip">umac-128-etm@openssh.com</span> <span class="chip">hmac-sha2-256-etm@openssh.com</span> <span class="chip">hmac-sha2-512-etm@openssh.com</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1-etm@openssh.com</span> <span class="chip low" title="low: 64-bit tag">umac-64@openssh.com</span> <span class="chip">umac-128@openssh.com</span> <span class="chip">hmac-sha2-256</span> <span class="chip">hmac-sha2-512</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span></dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="partial" data-search="lab-loopback (127.0.0.1) putty_release_0.81 1× · last 2026-12-06 22:29 putty_release_0.81 partial" onclick="toggle(3)">
+          <td><span class="badge partial">Partial</span></td>
+          <td class="strong">lab-loopback (127.0.0.1)</td>
+          <td>PuTTY_Release_0.81</td>
+          <td>1× · last 2026-12-06 22:29</td>
+          <td class="mono">sntrup761x25519-sha512@openssh.com</td>
+          <td class="mono">sntrup761x25519-sha512@openssh.com</td>
+          <td data-sort="17005"><span class="sev high">17 high</span> <span class="sev low">5 low</span></td>
+        </tr>
+        <tr class="detail" id="d3"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Prefers sntrup761x25519-sha512@openssh.com: post-quantum hybrid, but not the NIST-standardised ML-KEM.</li><li>High: diffie-hellman-group-exchange-sha1 – SHA-1 and possibly weak negotiated groups.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: rsa1024-sha1 – 1024-bit RSA with SHA-1.</li><li>High: diffie-hellman-group1-sha1 – 1024-bit DH group with SHA-1.</li><li>High: ssh-dss – DSA: 1024-bit, removed from OpenSSH.</li><li>High: aes256-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: rijndael-cbc@lysator.liu.se – CBC mode (plaintext-recovery attacks).</li><li>High: aes192-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: 3des-ctr – 64-bit block cipher (Sweet32).</li><li>High: 3des-cbc – 64-bit block cipher (Sweet32).</li><li>High: blowfish-ctr – 64-bit block cipher.</li><li>High: blowfish-cbc – 64-bit block cipher.</li><li>High: arcfour256 – RC4 is broken.</li><li>High: arcfour128 – RC4 is broken.</li><li>High: hmac-md5 – MD5.</li><li>High: hmac-md5-etm@openssh.com – MD5.</li><li>Low: ssh-rsa – accepts RSA host keys signed with SHA-1.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96-etm@openssh.com – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul>
+            <h4>Recommended actions</h4><ul><li>Upgrade PuTTY (0.83+ supports mlkem768x25519-sha256) and check the KEX preference order in its settings.</li><li>Remove the high-severity algorithms from the client&#x27;s configuration unless an old server still needs them.</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:29:32+00:00, last seen 2026-12-06T22:29:32+00:00, 1 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code>SSH-2.0-PuTTY_Release_0.81</code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Key exchange</dt><dd><span class="chip pq first">sntrup761x25519-sha512@openssh.com</span> <span class="chip">curve448-sha512</span> <span class="chip">curve25519-sha256</span> <span class="chip">curve25519-sha256@libssh.org</span> <span class="chip">ecdh-sha2-nistp256</span> <span class="chip">ecdh-sha2-nistp384</span> <span class="chip">ecdh-sha2-nistp521</span> <span class="chip">diffie-hellman-group-exchange-sha256</span> <span class="chip high" title="high: SHA-1 and possibly weak negotiated groups">diffie-hellman-group-exchange-sha1</span> <span class="chip">diffie-hellman-group18-sha512</span> <span class="chip">diffie-hellman-group17-sha512</span> <span class="chip">diffie-hellman-group16-sha512</span> <span class="chip">diffie-hellman-group15-sha512</span> <span class="chip">diffie-hellman-group14-sha256</span> <span class="chip high" title="high: SHA-1 exchange hash">diffie-hellman-group14-sha1</span> <span class="chip">rsa2048-sha256</span> <span class="chip high" title="high: 1024-bit RSA with SHA-1">rsa1024-sha1</span> <span class="chip high" title="high: 1024-bit DH group with SHA-1">diffie-hellman-group1-sha1</span> <span class="chip">ext-info-c</span> <span class="chip">kex-strict-c-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip">ssh-ed448</span> <span class="chip">ssh-ed25519</span> <span class="chip">ecdsa-sha2-nistp256</span> <span class="chip">ecdsa-sha2-nistp384</span> <span class="chip">ecdsa-sha2-nistp521</span> <span class="chip">rsa-sha2-512</span> <span class="chip">rsa-sha2-256</span> <span class="chip low" title="low: accepts RSA host keys signed with SHA-1">ssh-rsa</span> <span class="chip high" title="high: DSA: 1024-bit, removed from OpenSSH">ssh-dss</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip">aes256-ctr</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes256-cbc</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">rijndael-cbc@lysator.liu.se</span> <span class="chip">aes192-ctr</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes192-cbc</span> <span class="chip">aes128-ctr</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes128-cbc</span> <span class="chip">chacha20-poly1305@openssh.com</span> <span class="chip">aes128-gcm@openssh.com</span> <span class="chip">aes256-gcm@openssh.com</span> <span class="chip high" title="high: 64-bit block cipher (Sweet32)">3des-ctr</span> <span class="chip high" title="high: 64-bit block cipher (Sweet32)">3des-cbc</span> <span class="chip high" title="high: 64-bit block cipher">blowfish-ctr</span> <span class="chip high" title="high: 64-bit block cipher">blowfish-cbc</span> <span class="chip high" title="high: RC4 is broken">arcfour256</span> <span class="chip high" title="high: RC4 is broken">arcfour128</span></dd>
+              <dt>MACs</dt><dd><span class="chip">hmac-sha2-256</span> <span class="chip">hmac-sha2-512</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1-96</span> <span class="chip high" title="high: MD5">hmac-md5</span> <span class="chip">hmac-sha2-256-etm@openssh.com</span> <span class="chip">hmac-sha2-512-etm@openssh.com</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1-etm@openssh.com</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1-96-etm@openssh.com</span> <span class="chip high" title="high: MD5">hmac-md5-etm@openssh.com</span></dd>
+            </dl></div></div></td></tr>
+        <tr class="row" data-status="error" data-search="lab-loopback (127.0.0.1) (no ssh handshake) 1× · last 2026-12-06 22:29  error" onclick="toggle(4)">
+          <td><span class="badge error">Error</span></td>
+          <td class="strong">lab-loopback (127.0.0.1)</td>
+          <td>(no SSH handshake)</td>
+          <td>1× · last 2026-12-06 22:29</td>
+          <td class="mono">—</td>
+          <td class="mono">—</td>
+          <td data-sort="0">—</td>
+        </tr>
+        <tr class="detail" id="d4"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>ConnectionError: connection closed before SSH identification</li></ul>
+            <h4>Recommended actions</h4><ul><li>Probably a port scan, health check or non-SSH client. Ignore unless you expected a real client from this address.</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:29:32+00:00, last seen 2026-12-06T22:29:32+00:00, 1 connection(s).</li></ul></div>
+          <div></div></div></td></tr>
+        <tr class="row" data-status="ready" data-search="lab-loopback (127.0.0.1) paramiko_5.1.0 1× · last 2026-12-06 22:29 paramiko_5.1.0 pq ready" onclick="toggle(5)">
+          <td><span class="badge ready">PQ ready</span></td>
+          <td class="strong">lab-loopback (127.0.0.1)</td>
+          <td>paramiko_5.1.0</td>
+          <td>1× · last 2026-12-06 22:29</td>
+          <td class="mono">mlkem768x25519-sha256</td>
+          <td class="mono">mlkem768x25519-sha256</td>
+          <td data-sort="6002"><span class="sev high">6 high</span> <span class="sev low">2 low</span></td>
+        </tr>
+        <tr class="detail" id="d5"><td colspan="7"><div class="cols">
+          <div><h4>Findings</h4><ul><li>Prefers mlkem768x25519-sha256 (ML-KEM hybrid).</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes192-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: aes256-cbc – CBC mode (plaintext-recovery attacks).</li><li>High: 3des-cbc – 64-bit block cipher (Sweet32).</li><li>High: hmac-md5 – MD5.</li><li>High: hmac-md5-96 – MD5.</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: hmac-sha1-96 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul>
+            <h4>Recommended actions</h4><ul><li>These are Paramiko&#x27;s built-in fallbacks. To refuse them, pass disabled_algorithms={&#x27;ciphers&#x27;: [...], &#x27;macs&#x27;: [...], &#x27;kex&#x27;: [...]} to SSHClient.connect()/Transport.</li></ul>
+            <h4>Notes</h4><ul><li>First seen 2026-12-06T22:29:31+00:00, last seen 2026-12-06T22:29:31+00:00, 1 connection(s).</li></ul></div>
+          <div><dl>
+              <dt>Software</dt><dd><code>SSH-2.0-paramiko_5.1.0</code></dd>
+              <dt>Method</dt><dd>collector (observed)</dd>
+              <dt>Key exchange</dt><dd><span class="chip pq first">mlkem768x25519-sha256</span> <span class="chip">curve25519-sha256@libssh.org</span> <span class="chip">ecdh-sha2-nistp256</span> <span class="chip">ecdh-sha2-nistp384</span> <span class="chip">ecdh-sha2-nistp521</span> <span class="chip">diffie-hellman-group16-sha512</span> <span class="chip">diffie-hellman-group-exchange-sha256</span> <span class="chip">diffie-hellman-group14-sha256</span> <span class="chip">ext-info-c</span> <span class="chip">kex-strict-c-v00@openssh.com</span></dd>
+              <dt>Host keys</dt><dd><span class="chip">ssh-ed25519</span> <span class="chip">ecdsa-sha2-nistp256</span> <span class="chip">ecdsa-sha2-nistp384</span> <span class="chip">ecdsa-sha2-nistp521</span> <span class="chip">rsa-sha2-512</span> <span class="chip">rsa-sha2-256</span> <span class="chip">ssh-ed25519-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp256-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp384-cert-v01@openssh.com</span> <span class="chip">ecdsa-sha2-nistp521-cert-v01@openssh.com</span> <span class="chip">rsa-sha2-512-cert-v01@openssh.com</span> <span class="chip">rsa-sha2-256-cert-v01@openssh.com</span></dd>
+              <dt>Ciphers</dt><dd><span class="chip">aes128-ctr</span> <span class="chip">aes192-ctr</span> <span class="chip">aes256-ctr</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes128-cbc</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes192-cbc</span> <span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes256-cbc</span> <span class="chip high" title="high: 64-bit block cipher (Sweet32)">3des-cbc</span> <span class="chip">aes128-gcm@openssh.com</span> <span class="chip">aes256-gcm@openssh.com</span></dd>
+              <dt>MACs</dt><dd><span class="chip">hmac-sha2-256</span> <span class="chip">hmac-sha2-512</span> <span class="chip">hmac-sha2-256-etm@openssh.com</span> <span class="chip">hmac-sha2-512-etm@openssh.com</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span> <span class="chip high" title="high: MD5">hmac-md5</span> <span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1-96</span> <span class="chip high" title="high: MD5">hmac-md5-96</span></dd>
+            </dl></div></div></td></tr></tbody></table>
+  <p class="legend">
+    Clients are rated on the key exchange they list <b>first</b>, because the client's preference order decides
+    what a session uses. <b>PQ ready</b>: prefers an ML-KEM hybrid. <b>Partial</b>: prefers the sntrup761 hybrid, which is
+    quantum-resistant but not the NIST standard. <b>Not ready</b>: prefers classical key exchange. That includes clients
+    that support PQ further down their list, since they only get PQ from servers that support nothing else.
+    In the details, PQ algorithms are shown in green and the preferred one is outlined.
+    Legacy algorithms are rated <span class="sev high">high</span> (remove) or <span class="sev low">low</span>
+    (remove when convenient). Hover over a highlighted algorithm to see why it's flagged. Each row is a distinct client (source address + software + algorithm lists) that connected to the collector.
+  </p>
+</div><script>
+  let filter = "all";
+  function toggle(i) { document.getElementById("d"+i).classList.toggle("open"); }
+  function expandAll(on) { document.querySelectorAll("tr.detail").forEach(r => {
+      if (r.previousElementSibling.style.display !== "none") r.classList.toggle("open", on); }); }
+  function apply() {
+    const q = document.getElementById("q").value.toLowerCase().trim();
+    document.querySelectorAll("tr.row").forEach(r => {
+      const ok = (filter === "all" || r.dataset.status === filter) && (!q || r.dataset.search.includes(q));
+      r.style.display = ok ? "" : "none";
+      if (!ok) r.nextElementSibling.classList.remove("open");
+    });
+  }
+  document.querySelectorAll(".tile").forEach(t => t.onclick = () => {
+    filter = (filter === t.dataset.f) ? "all" : t.dataset.f;
+    document.querySelectorAll(".tile").forEach(x => x.classList.toggle("active", x.dataset.f === filter && filter !== "all"));
+    apply();
+  });
+  const dir = {};
+  document.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = +th.dataset.k, tb = document.querySelector("tbody");
+    dir[k] = !dir[k];
+    const pairs = [...tb.querySelectorAll("tr.row")].map(r => [r, r.nextElementSibling]);
+    pairs.sort((a, b) => {
+      const ca = a[0].children[k], cb = b[0].children[k];
+      const x = ca.dataset.sort !== undefined ? +ca.dataset.sort : ca.innerText.toLowerCase();
+      const y = cb.dataset.sort !== undefined ? +cb.dataset.sort : cb.innerText.toLowerCase();
+      return (x < y ? -1 : x > y ? 1 : 0) * (dir[k] ? 1 : -1);
+    });
+    pairs.forEach(([r, d]) => { tb.appendChild(r); tb.appendChild(d); });
+  });
+</script></body></html>

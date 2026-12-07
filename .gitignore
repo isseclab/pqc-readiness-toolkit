@@ -1,15 +1,27 @@
 # Scan output: may reveal internal hostnames, IPs and software versions
-*_report.html
 *.html
-!**/examples/*.html
 results*.csv
 results*.json
+*.jsonl
+*_ssh_clients.json
+*_tls_clients.json
 
-# Real target lists: keep yours out of the repo
+# Collector state: contains a generated PRIVATE KEY
+.pqc-tls-collector/
+*.key
+*-key.pem
+
+# Real target lists and asset inventories: keep yours out of the repo
 hosts*.txt
 hosts*.csv
+sites*.txt
+sites*.csv
+assets*.csv
 inventory*.csv
 targets*
+
+# ...but keep the shipped examples
+!**/examples/
 !**/examples/**
 
 # Python

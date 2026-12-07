@@ -36,7 +36,7 @@ import struct
 import sys
 import time
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 # ---------------------------------------------------------------- algorithms
 PQ_MLKEM = {
@@ -57,8 +57,8 @@ LEGACY_RULES = [
     ("kex", r"^diffie-hellman-group-exchange-sha1$", "high", "SHA-1 and possibly weak negotiated groups"),
     ("kex", r"^rsa1024-sha1$", "high", "1024-bit RSA with SHA-1"),
     ("kex", r"^diffie-hellman-group14-sha1$", "high", "SHA-1 exchange hash"),
-    ("hostkey", r"^ssh-dss$", "high", "DSA: 1024-bit, removed from OpenSSH"),
-    ("hostkey", r"^ssh-rsa$", "low", "RSA signatures with SHA-1 (disabled by default since OpenSSH 8.8)"),
+    ("hostkey", r"^ssh-dss(-cert-v01@openssh\.com)?$", "high", "DSA: 1024-bit, removed from OpenSSH"),
+    ("hostkey", r"^ssh-rsa(-cert-v01@openssh\.com)?$", "low", "RSA signatures with SHA-1 (disabled by default since OpenSSH 8.8)"),
     ("ciphers", r"^none$", "high", "no encryption"),
     ("ciphers", r"^(arcfour|rc4)", "high", "RC4 is broken"),
     ("ciphers", r"^(3des|des)", "high", "64-bit block cipher (Sweet32)"),
@@ -352,7 +352,7 @@ def assess(r):
         findings.append("No post-quantum key exchange offered. Sessions can be recorded now and decrypted later.")
 
     if r["status"] != "ready":
-        if ver and ver < (9, 0):
+        if ver and ver < (8, 5):
             recs.append(f"{sw} predates PQ support. Upgrade to OpenSSH 10.0 or later (ML-KEM hybrid is the default there).")
         elif ver and ver < (9, 9):
             if not other_pq:

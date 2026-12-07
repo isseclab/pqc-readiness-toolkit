@@ -49,8 +49,8 @@
 </style></head>
 <body><div class="wrap">
   <h1>SSH Post-Quantum Readiness Report</h1>
-  <div class="sub">Generated 2026-12-04 11:10 UTC · 5 target(s) · scan took 0.0s ·
-    ssh_pqc_scan 1.1</div>
+  <div class="sub">Generated 2026-12-06 22:43 UTC · 5 target(s) · scan took 0.0s ·
+    ssh_pqc_scan 1.2</div>
 
   <div class="tiles">
     <div class="tile" data-f="all"><div class="n">33%</div><div class="l">of reachable hosts PQ ready</div></div>
@@ -76,11 +76,11 @@
           <td class="host">127.0.0.1<span class="muted">:2222</span></td>
           <td>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20</td>
           <td class="mono">—</td>
-          <td data-sort="2003"><span class="sev high">2 high</span> <span class="sev low">3 low</span></td>
+          <td data-sort="2002"><span class="sev high">2 high</span> <span class="sev low">2 low</span></td>
         </tr>
         <tr class="detail" id="d0" data-status="not_ready" data-search="127.0.0.1 127.0.0.1 openssh_9.6p1 ubuntu-3ubuntu13.20 not ready"><td colspan="5">
           <div class="cols">
-            <div><h4>Findings</h4><ul><li>No post-quantum key exchange offered. Sessions can be recorded now and decrypted later.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>Low: ssh-rsa – RSA signatures with SHA-1 (disabled by default since OpenSSH 8.8).</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li><li>Low: umac-64@openssh.com – 64-bit tag.</li></ul>
+            <div><h4>Findings</h4><ul><li>No post-quantum key exchange offered. Sessions can be recorded now and decrypted later.</li><li>High: diffie-hellman-group14-sha1 – SHA-1 exchange hash.</li><li>High: aes128-cbc – CBC mode (plaintext-recovery attacks).</li><li>Low: ssh-rsa – RSA signatures with SHA-1 (disabled by default since OpenSSH 8.8).</li><li>Low: hmac-sha1 – HMAC-SHA1 is still sound, but SHA-2 is best practice.</li></ul>
                  <h4>Recommended actions</h4><ul><li>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 supports sntrup761x25519-sha512 but it isn&#x27;t offered: check for a KexAlgorithms override in sshd_config (and files in sshd_config.d).</li><li>Upgrade OpenSSH_9.6p1 Ubuntu-3ubuntu13.20 to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.</li><li>Remove the high-severity algorithms unless a specific old client still needs them.</li><li>Optional hardening: drop the low-severity algorithms (most are still in OpenSSH&#x27;s defaults) once you&#x27;ve confirmed no clients depend on them.</li></ul></div>
             <div>
             <dl>
@@ -89,7 +89,7 @@
               <dt>Key exchange</dt><dd><span class="chip">curve25519-sha256</span> <span class="chip high" title="high: SHA-1 exchange hash">diffie-hellman-group14-sha1</span> <span class="chip">ext-info-s</span> <span class="chip">kex-strict-s-v00@openssh.com</span></dd>
               <dt>Host keys</dt><dd><span class="chip low" title="low: RSA signatures with SHA-1 (disabled by default since OpenSSH 8.8)">ssh-rsa</span> <span class="chip">ssh-ed25519</span></dd>
               <dt>Ciphers</dt><dd><span class="chip high" title="high: CBC mode (plaintext-recovery attacks)">aes128-cbc</span> <span class="chip">aes256-ctr</span></dd>
-              <dt>MACs</dt><dd><span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span> <span class="chip">hmac-sha2-256</span> <span class="chip low" title="low: 64-bit tag">umac-64@openssh.com</span></dd>
+              <dt>MACs</dt><dd><span class="chip low" title="low: HMAC-SHA1 is still sound, but SHA-2 is best practice">hmac-sha1</span> <span class="chip">hmac-sha2-256</span></dd>
             </dl></div>
           </div>
         </td></tr>
