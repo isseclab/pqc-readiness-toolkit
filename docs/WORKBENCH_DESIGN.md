@@ -1,6 +1,6 @@
 # PQC Workbench: Design
 
-**Status:** Draft for review · **Applies to:** `workbench/` (not yet built)
+**Status:** Approved design, open questions resolved · **Applies to:** `workbench/` (not yet built)
 
 The PQC Workbench is a self-hosted web application that an infosec analyst or
 engineer downloads, runs on a VM, and uses to assess their organisation's
@@ -146,7 +146,8 @@ CREATE TABLE collectors (
 
 -- settings (key/value)
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
-  -- allowed_ranges (JSON list of CIDRs/domains), retention_days, report_org_name, ...
+  -- public_ack (0/1), public_ack_by, public_ack_at, allow_list (JSON CIDRs/domains),
+  -- raw_retention_days (NULL = keep everything), report_org_name, smtp_*, slack_webhook, syslog_target, ...
 CREATE TABLE schema_version (version INTEGER);
 ```
 
@@ -172,7 +173,7 @@ re-ingested if the classification logic improves.
 # docker-compose.yml
 services:
   pqc-workbench:
-    image: isseclab/pqc-workbench:latest
+    image: ghcr.io/isseclab/pqc-workbench:latest
     network_mode: host                 # default: scans and collectors behave as if run on the VM
     restart: unless-stopped
     volumes:
@@ -188,6 +189,7 @@ volumes:
 
 - **First start:** creates the database, generates a self-signed HTTPS certificate under `/data/tls/`, and prints a one-time **admin setup link** to the container log (`docker compose logs`).
 - **Image:** Debian slim + nginx + fcgiwrap + python3 + s6-overlay + the toolkit. Optional client tools (e.g. `openssl`) are included. No compilers.
+- **Registry:** GitHub Container Registry (`ghcr.io/isseclab/pqc-workbench`), private while the workbench is being built. Pulling a private image needs `docker login ghcr.io` with a GitHub token that has `read:packages`.
 - **Upgrades:** `docker compose pull && docker compose up -d`. Database migrations run automatically at start (`schema_version`).
 
 ### 4.2 Networking modes
@@ -238,8 +240,13 @@ deleting the container and volume.
 6. Cancellation: the API sets `state='cancelled'`, and the runner sends SIGTERM, then SIGKILL after 10 s.
 
 ### 5.2 Scope guard
-- **Allowed ranges** (admin setting): CIDRs and domain suffixes. Targets outside them are rejected when saved, and checked again at run time after DNS resolution.
-- New installs start with the **RFC 1918 private ranges only**. Adding public addresses is an explicit admin action, recorded in the audit log, with an authorisation reminder in the UI.
+Targets can be **entered freely**: any IP, range or host name. What's limited is what a run will actually **touch**:
+
+- **Internal addresses are always allowed:** RFC 1918 (`10/8`, `172.16/12`, `192.168/16`), RFC 6598 shared space (`100.64/10`), loopback, link-local, and IPv6 ULA (`fc00::/7`) and link-local (`fe80::/10`).
+- **Public addresses are blocked until an admin acknowledges public assessment.** Settings has a checkbox: *"I am authorised to assess public-facing assets for this organisation and accept responsibility for scans of public addresses."* It's unchecked on a new install. Checking it is recorded in the audit log with the admin's name and the time, and unchecking it blocks public addresses again.
+- **The check happens at run time, after DNS resolution.** A host name that resolves to a public address is skipped while acknowledgement is off. Skipped targets appear in the run log and on the run page as *"skipped: public address, public assessment not acknowledged"*, so nothing fails silently.
+- When saving a target list, the UI warns (without blocking) if it contains public addresses or names that resolve to them while acknowledgement is off.
+- **Optional allow-list** (admin): CIDRs and domain suffixes that further restrict scanning even when public assessment is acknowledged. Useful for pinning a workbench to one client's ranges.
 
 ### 5.3 Schedules
 - Presets: hourly, daily at a set time, weekly on a set day and time, monthly. Advanced users can write a cron expression.
@@ -273,7 +280,7 @@ licence, vendored into `ui/vendor/`).
 | **Collectors** | Start/stop SSH and TLS collectors, ports, live captures, connection instructions to give users |
 | **Client checks** | Downloads, upload form, API-token one-liners, list of machines with their last check date |
 | **Reports** | Combined HTML report, CycloneDX 1.6 CBOM and CSV for "now" or any past date, plus per-run tool reports |
-| **Settings** (admin) | Users and roles, allowed scan ranges, HTTPS certificate, retention, backup, organisation name, timezone |
+| **Settings** (admin) | Users and roles, public-assessment acknowledgement and optional allow-list, HTTPS certificate, notifications, retention, backup, organisation name, timezone |
 
 ### 6.1 Time-series charts
 - **PQ readiness % over time:** one line per category. The headline chart.
@@ -298,7 +305,7 @@ assets scanned at different frequencies are comparable.
 | CSRF | Per-session token required on all state-changing requests |
 | Input handling | Targets parsed and validated server-side, and scanners always launched with argument lists. All output HTML-escaped. Strict Content-Security-Policy (no inline scripts, no external origins) |
 | Privilege separation | The web tier can only queue jobs. Scans run as `pqcscan`. No `sudo` in the container |
-| Scope guard | Allowed ranges, enforced when targets are saved and again at run time (5.2) |
+| Scope guard | Internal addresses always allowed. Public addresses only after an admin acknowledges public assessment (audited), checked at run time after DNS resolution. Optional admin allow-list (5.2) |
 | Audit | Logins, user changes, target/scope changes, scans started/cancelled, uploads, report exports |
 | Secrets | The collector's TLS private key and the workbench certificate live under `/data/tls/` with mode 0600 |
 | Future | LDAP/AD and OIDC (SSO) plug in via `users.auth_source`. API tokens get scopes |
@@ -336,6 +343,7 @@ image at `/opt/pqc/` unchanged.
 - Dockerfile, compose file, s6 services, first-start setup (database, certificate, admin setup link).
 - Database and migrations. Ingest via `pqc_report.py`'s normalisation.
 - Local login with roles, sessions, CSRF, audit log.
+- Scope guard: internal-only by default, plus the public-assessment acknowledgement (5.2).
 - Target lists (paste and CSV import), **Run now** for SSH/TLS/IKE, live logs, run history.
 - Dashboard with readiness tiles and the **readiness-over-time** and **status-mix** charts. Assets list and asset detail with timeline.
 
@@ -351,17 +359,20 @@ image at `/opt/pqc/` unchanged.
 
 ### Phase 3: Hardening and extras
 - API tokens and the scripted upload one-liner and Ansible snippet.
-- Allowed-ranges enforcement with DNS re-check at run time (if not already in Phase 1), a login lockout policy, a security review of the image.
-- Webhook/email alerts on regressions. Retention policy. Backup/restore actions.
+- Optional allow-list, a login lockout policy, a security review of the image.
+- Notifications on regressions and failed runs, in this order: **email (SMTP)**, then **Slack** (webhook), then **syslog/SIEM**.
+- Retention: **keep everything by default**, with an option to expire raw run outputs after a set period (e.g. 1 year) while keeping observations forever. Backup/restore actions.
 - Hooks for LDAP/AD and OIDC (implementation may move to a later phase).
 
 ---
 
-## 10. Open questions
+## 10. Decisions (formerly open questions)
 
-1. **Product name.** "PQC Workbench" is a working title.
-2. **Image publishing.** Docker Hub vs GitHub Container Registry, public vs private image.
-3. **Default scope.** Is "RFC 1918 only until an admin adds more" right, or should first-run setup ask?
-4. **Notifications.** Which channels matter first: email (SMTP), webhook (Slack/Teams), or syslog/SIEM?
-5. **Data retention default.** Keep everything, or e.g. raw outputs for 1 year and observations forever?
-6. **Licence for distribution.** The toolkit is MIT; confirm the same for the workbench and check bundled components (Chart.js MIT, s6-overlay ISC).
+| # | Question | Decision |
+|---|---|---|
+| 1 | Product name | **PQC Workbench** for now |
+| 2 | Image publishing | **GitHub Container Registry**, private during development |
+| 3 | Default scope | Targets can be entered freely. Runs only touch **internal addresses** until an admin ticks the **public-assessment acknowledgement** (audited). See 5.2 |
+| 4 | Notifications | **Email (SMTP) first, then Slack, then syslog/SIEM** |
+| 5 | Data retention | **Keep everything by default**, with an option to expire raw outputs (e.g. after 1 year) while keeping observations |
+| 6 | Licence | **MIT**, same as the toolkit. Bundled components: Chart.js (MIT), s6-overlay (ISC) |
