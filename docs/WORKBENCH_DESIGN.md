@@ -1,6 +1,6 @@
 # PQC Workbench: Design
 
-**Status:** Approved design, open questions resolved · **Applies to:** `workbench/` (not yet built)
+**Status:** Approved design. Phase 1 built (`workbench/`), Phases 2–3 to do
 
 The PQC Workbench is a self-hosted web application that an infosec analyst or
 engineer downloads, runs on a VM, and uses to assess their organisation's
@@ -339,7 +339,7 @@ image at `/opt/pqc/` unchanged.
 
 ## 9. Build phases
 
-### Phase 1: Core
+### Phase 1: Core ✅ built (v0.1.0)
 - Dockerfile, compose file, s6 services, first-start setup (database, certificate, admin setup link).
 - Database and migrations. Ingest via `pqc_report.py`'s normalisation.
 - Local login with roles, sessions, CSRF, audit log.

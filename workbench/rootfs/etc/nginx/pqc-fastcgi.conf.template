@@ -1,0 +1,10 @@
+fastcgi_pass unix:/run/fcgiwrap/fcgiwrap.sock;
+include /etc/nginx/fastcgi_params;
+fastcgi_param SCRIPT_FILENAME {{HOME}}/api/api.py;
+fastcgi_param PQC_DATA {{DATA}};
+fastcgi_param PQC_HOME {{HOME}};
+fastcgi_param PQC_TOOLS {{TOOLS}};
+fastcgi_param PQC_HTTPS_PORT {{PORT}};
+fastcgi_param PQC_SESSION_HOURS {{SESSION_HOURS}};
+fastcgi_read_timeout 120s;
+fastcgi_buffers 16 32k;

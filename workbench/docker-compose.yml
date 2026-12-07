@@ -1,0 +1,26 @@
+# PQC Workbench. Run from this folder:  docker compose up -d   then:  docker compose logs   (for the setup link)
+services:
+  pqc-workbench:
+    image: ghcr.io/isseclab/pqc-workbench:latest
+    build:
+      context: ..
+      dockerfile: workbench/Dockerfile
+    # Default: host networking, so scans and collectors behave exactly as if run on this VM.
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - pqc-data:/data
+    environment:
+      PQC_HTTPS_PORT: "443"
+      PQC_SSH_COLLECTOR_PORT: "2222"
+      PQC_TLS_COLLECTOR_PORT: "8443"
+      PQC_MAX_RUNS: "2"
+      TZ: "UTC"
+    # Bridge mode instead (see docs/WORKBENCH_DESIGN.md 4.2 for the limitations):
+    #   remove network_mode above and add:
+    # ports:
+    #   - "443:443"
+    #   - "2222:2222"
+    #   - "8443:8443"
+volumes:
+  pqc-data: {}

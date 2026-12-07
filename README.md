@@ -23,7 +23,7 @@ specific fixes, plus high/low findings for legacy cryptography.
 
 📖 **[User Guide](docs/USER_GUIDE.md)**: concepts, every tool in detail, reading results, a remediation playbook, a full-assessment walkthrough, and troubleshooting.
 
-🛠️ **[Workbench design](docs/WORKBENCH_DESIGN.md)** (in progress): a self-hosted web workbench (Docker or plain install) that runs these tools on a schedule and tracks progress over time.
+🛠️ **[PQC Workbench](workbench/)** (Phase 1): a self-hosted web workbench (Docker) that runs these tools from the browser and tracks progress over time with charts. See the [design](docs/WORKBENCH_DESIGN.md).
 
 ## Why
 

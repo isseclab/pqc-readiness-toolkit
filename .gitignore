@@ -25,11 +25,15 @@ gateways*.txt
 gateways*.csv
 assets*.csv
 inventory*.csv
-targets*
+targets*.txt
+targets*.csv
 
 # ...but keep the shipped examples
 !**/examples/
 !**/examples/**
+# ...and the workbench web UI
+!workbench/ui/
+!workbench/ui/**
 
 # Python
 __pycache__/

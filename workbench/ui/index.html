@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PQC Workbench</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header id="topbar" class="hidden">
+    <a class="brand" href="#/">PQC Workbench</a>
+    <nav id="nav">
+      <a href="#/" data-nav="dashboard">Dashboard</a>
+      <a href="#/assets" data-nav="assets">Assets</a>
+      <a href="#/scans" data-nav="scans">Scans</a>
+      <a href="#/settings" data-nav="settings" data-role="admin">Settings</a>
+      <a href="#/audit" data-nav="audit" data-role="admin">Audit log</a>
+    </nav>
+    <div class="who"><span id="who"></span> <a href="#/account">Account</a> <button id="logout" class="link">Sign out</button></div>
+  </header>
+  <div id="banner" class="banner hidden"></div>
+  <main id="app"><p class="muted">Loading…</p></main>
+  <div id="toast" class="toast hidden"></div>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

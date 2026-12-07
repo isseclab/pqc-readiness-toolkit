@@ -1,0 +1,52 @@
+# Generated at container start from pqc-workbench.conf.template - edit the template, not this file.
+user www-data;
+worker_processes auto;
+pid /run/nginx.pid;
+error_log /dev/stderr warn;
+events { worker_connections 512; }
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /dev/stdout;
+    server_tokens off;
+    sendfile on;
+    client_max_body_size 6m;
+    limit_req_zone $binary_remote_addr zone=pqc_login:1m rate=10r/m;
+
+    server {
+        listen {{LISTEN}} ssl;
+        {{LISTEN6}}
+        http2 on;
+        server_name _;
+
+        ssl_certificate     {{DATA}}/tls/server.crt;
+        ssl_certificate_key {{DATA}}/tls/server.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        # No ssl_ecdh_curve: OpenSSL 3.5+ then offers and prefers X25519MLKEM768 by default,
+        # so the workbench's own HTTPS is post-quantum where the image's OpenSSL supports it.
+        ssl_session_cache shared:pqc:5m;
+
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" always;
+
+        root {{HOME}}/ui;
+        index index.html;
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+
+        location = /api/login {
+            limit_req zone=pqc_login burst=5 nodelay;
+            limit_req_status 429;
+            include /etc/nginx/pqc-fastcgi.conf;
+        }
+        location /api/ {
+            include /etc/nginx/pqc-fastcgi.conf;
+        }
+    }
+}

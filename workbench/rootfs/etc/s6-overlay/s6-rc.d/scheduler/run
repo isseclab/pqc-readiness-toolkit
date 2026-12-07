@@ -1,0 +1,2 @@
+#!/command/with-contenv sh
+exec s6-setuidgid pqcscan sh -c 'umask 0002; exec python3 -u /opt/pqc-workbench/runner/scheduler.py'
