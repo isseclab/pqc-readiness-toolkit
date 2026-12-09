@@ -30,8 +30,8 @@ the admin account, then:
 3. Run it again later: the charts and **Recent changes** show what improved or regressed.
 4. **Schedule it.** On the target list's page, **Add schedule** and choose whether to email the results.
 
-TLS results include the identified server software (a **Software** column and filter on the Assets
-page) and a **How to fix** guide on each asset's page. Tick **Passive identification** on a TLS target
+SSH and TLS results include the identified server software (a **Software** column and filter on the
+Assets page) and a **How to fix** guide on each asset's page. Tick **Passive identification** on a TLS target
 list to skip the two extra identification probes (a request for a missing page, which shows as a 404
 in the server's log, and one extra handshake).
 

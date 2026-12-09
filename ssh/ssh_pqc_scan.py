@@ -7,6 +7,11 @@ It needs no credentials and no third-party packages. SSH servers advertise
 their algorithms (SSH_MSG_KEXINIT) before authentication, so the script
 connects, reads that message and disconnects. Nothing is logged in to or changed.
 
+It also identifies the SSH software from its banner (product, version and, for
+distribution packages, the OS release) and writes a fix guide for each server
+that isn't ready: what to upgrade, the sshd_config line to set, and a command
+to check the result.
+
 Targets can be given as any mix of:
   - a hostname or IP:            web01   10.0.0.5   10.0.0.5:2222   [2001:db8::1]:22
   - a CIDR range:                10.0.0.0/24  (expanded to its host addresses)
@@ -36,7 +41,7 @@ import struct
 import sys
 import time
 
-VERSION = "1.2"
+VERSION = "1.3"
 
 # ---------------------------------------------------------------- algorithms
 PQ_MLKEM = {
@@ -318,6 +323,196 @@ def probe(host, port, timeout):
     return assess(result)
 
 
+# ------------------------------------------------------- identification
+# SSH servers announce their software in the first line they send (e.g. "OpenSSH_9.6p1 Ubuntu-3ubuntu13.5"),
+# so identification needs no extra probes.
+SSH_PRODUCTS = [
+    # id, display name, regex on the software string (version in group 1)
+    ("openssh_windows", "OpenSSH for Windows", r"^OpenSSH_for_Windows_(\d+\.\d+)"),
+    ("openssh", "OpenSSH", r"^OpenSSH_(\d+\.\d+(?:p\d+)?)"),
+    ("dropbear", "Dropbear", r"^dropbear(?:_(\d[\d.]*))?"),
+    ("libssh", "libssh-based server", r"^libssh[_-]?(\d[\d.]*)?"),
+    ("go", "Go (x/crypto/ssh) server", r"^Go$"),
+    ("paramiko", "Paramiko-based server", r"^paramiko_(\d[\d.]*)"),
+    ("asyncssh", "AsyncSSH-based server", r"^AsyncSSH_(\d[\d.]*)"),
+    ("mina", "Apache MINA SSHD (Java)", r"^(?:SSHD-CORE|APACHE-SSHD)-?(\d[\d.]*)?"),
+    ("cisco", "Cisco network device", r"^Cisco-(\d[\d.]*)"),
+    ("mikrotik", "MikroTik RouterOS", r"^ROSSSH"),
+    ("huawei", "Huawei network device", r"^HUAWEI-(\d[\d.]*)"),
+    ("hpe", "HPE / H3C Comware device", r"^Comware-(\d[\d.]*)"),
+    ("fortinet", "Fortinet device", r"^FortiSSH"),
+    ("bitvise", "Bitvise SSH Server", r"(?:FlowSsh|WinSSHD|Bitvise)"),
+    ("aws_transfer", "AWS Transfer Family (SFTP)", r"^AWS_SFTP_(\d[\d.]*)"),
+    ("proftpd", "ProFTPD mod_sftp", r"^mod_sftp(?:/(\d[\d.]*))?"),
+]
+UBUNTU_OPENSSH = {"7.6": "18.04", "8.2": "20.04", "8.9": "22.04", "9.6": "24.04", "9.7": "24.10",
+                  "9.9": "25.04", "10.0": "25.10"}
+DEBIAN_OPENSSH = {"7.9": "10", "8.4": "11", "9.2": "12", "10.0": "13"}
+SSH_DISTRO_UPGRADE = {
+    "Ubuntu": "Ubuntu 24.04 ships OpenSSH 9.6 (sntrup761 only); Ubuntu 25.10 and 26.04 LTS ship OpenSSH 10.x, which "
+              "uses ML-KEM by default.",
+    "Debian": "Debian 12 ships OpenSSH 9.2 (sntrup761 only); Debian 13 (trixie) ships OpenSSH 10.0, which uses ML-KEM "
+              "by default.",
+    "Raspberry Pi OS": "Raspberry Pi OS follows Debian: the Debian 13 (trixie) based release ships OpenSSH 10.0.",
+    "FreeBSD": "Update to a FreeBSD release whose base system has OpenSSH 9.9 or later, or install the "
+               "security/openssh-portable port.",
+}
+
+
+def _ver(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v or "")[:2])
+
+
+def identify(r):
+    sw = r.get("software") or ""
+    out = {"id": "", "name": "", "version": "", "label": sw, "evidence": [], "confidence": "none"}
+    for pid, name, rx in SSH_PRODUCTS:
+        m = re.search(rx, sw, re.I)
+        if m:
+            out.update(id=pid, name=name, version=(m.group(1) or "") if m.groups() else "",
+                       confidence="high", evidence=[f"banner: {r.get('banner') or sw}"])
+            break
+    if not out["id"]:
+        if sw:
+            out["evidence"] = [f"banner: {r.get('banner') or sw}"]
+            out.update(name=sw.split("_")[0].split("-")[0][:40], confidence="low")
+        return out
+    short = re.match(r"\d+\.\d+", out["version"] or "")
+    short = short.group(0) if short else ""
+    if out["id"] == "openssh":
+        if re.search(r"ubuntu", sw, re.I):
+            out["os"] = "Ubuntu"
+            rel = UBUNTU_OPENSSH.get(short)
+            if rel:
+                out["os_release"] = rel
+                out["evidence"].append(f"OpenSSH {short} is the Ubuntu {rel} package")
+        elif re.search(r"raspbian", sw, re.I):
+            out["os"] = "Raspberry Pi OS"
+        elif re.search(r"debian", sw, re.I):
+            out["os"] = "Debian"
+            m = re.search(r"deb(1\d)u\d", sw)
+            rel = m.group(1) if m else DEBIAN_OPENSSH.get(short)
+            if rel:
+                out["os_release"] = rel
+                out["evidence"].append(f"the package version names Debian {rel}" if m else
+                                       f"OpenSSH {short} is the Debian {rel} package")
+        elif re.search(r"freebsd", sw, re.I):
+            out["os"] = "FreeBSD"
+    elif out["id"] == "openssh_windows":
+        out["os"] = "Windows"
+    label = out["name"] + (f" {out['version']}" if out["version"] else "")
+    if out.get("os") and out["os"] != "Windows":
+        label += f" ({out['os']}{' ' + out['os_release'] if out.get('os_release') else ''})"
+    out["label"] = label
+    return out
+
+
+# ------------------------------------------------------------------ fixes
+KEX_FULL = ("mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,"
+            "curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521")
+KEX_SNTRUP = ("sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,"
+              "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521")
+VENDOR_SSH = {
+    "dropbear": "Dropbear is usually embedded in a router, NAS or appliance image: update the device firmware, or "
+                "Dropbear itself, to a release with sntrup761 or ML-KEM hybrid key exchange (check its release notes).",
+    "libssh": "This server is built on libssh. libssh 0.12.0 and later support mlkem768x25519-sha256 and prefer the "
+              "hybrid methods: update the product that embeds it.",
+    "go": "Go's x/crypto/ssh supports mlkem768x25519-sha256 when built with Go 1.24 or later: rebuild the server with "
+          "a current Go and golang.org/x/crypto, and don't pin KeyExchanges to a classical-only list.",
+    "paramiko": "Update Paramiko to a release with ML-KEM hybrid key exchange and check the server's kex settings.",
+    "asyncssh": "Update AsyncSSH to a release with ML-KEM or sntrup761 hybrid key exchange.",
+    "mina": "Apache MINA SSHD (Java): update to a release with ML-KEM or sntrup761 hybrid key exchange and enable "
+            "it in the server's key-exchange factories.",
+    "bitvise": "Check Bitvise's release notes for ML-KEM hybrid key exchange and enable it in the server settings.",
+    "aws_transfer": "AWS Transfer Family: choose a security policy for the server that includes post-quantum hybrid "
+                    "SSH key exchange (see AWS's current list of Transfer Family security policies).",
+    "proftpd": "ProFTPD mod_sftp: update to a release with hybrid PQ key exchange and add it to SFTPKeyExchanges.",
+}
+NETWORK_DEVICES = ("cisco", "mikrotik", "huawei", "hpe", "fortinet")
+
+
+def fix_plan(r, ident):
+    if r.get("status") in ("ready", "error"):
+        return None
+    pid = ident.get("id", "")
+    name = ident.get("label") or "this SSH server"
+    ver = _ver(ident.get("version"))
+    offered_sntrup = any("sntrup761" in k for k in r.get("kex", []))
+    host, port = r["host"], r["port"]
+    hp = f"-p {port} " if port != 22 else ""
+    verify = f"ssh -v -o BatchMode=yes -o KexAlgorithms=mlkem768x25519-sha256 {hp}{host} exit 2>&1 | grep 'kex: algorithm'"
+    verify_note = ("Needs OpenSSH 9.9+ where you run it; success prints 'kex: algorithm: mlkem768x25519-sha256' "
+                   "(the login itself may then fail, that's fine). Or re-run this scan.")
+    steps, caveats, where, snippet = [], [], "", ""
+
+    if pid in ("openssh", "openssh_windows"):
+        windows = pid == "openssh_windows"
+        conf = r"C:\ProgramData\ssh\sshd_config" if windows else "/etc/ssh/sshd_config (or a file in sshd_config.d)"
+        reload_cmd = "Restart-Service sshd" if windows else \
+            "sudo sshd -t && sudo systemctl reload ssh    # the unit is 'sshd' on RHEL/Fedora/SUSE"
+        if windows and ver < (10, 0):
+            summary = (f"{name} has no post-quantum key exchange: Windows builds before 10.0 lack it. Install "
+                       "Win32-OpenSSH 10.0 or later.")
+            steps.append("Microsoft's Win32-OpenSSH 10.0 release adds mlkem768x25519-sha256 and sntrup761x25519-sha512 "
+                         "(currently published as a preview on github.com/PowerShell/Win32-OpenSSH). Windows' built-in "
+                         "OpenSSH Server feature lags behind those releases.")
+            steps.append("Until then, restrict SSH to management networks or reach it through a PQ-capable VPN.")
+        elif ver >= (9, 9):
+            summary = (f"{name} supports mlkem768x25519-sha256 but doesn't offer it: a KexAlgorithms setting is "
+                       "overriding the defaults.")
+            steps.append("Find what's overriding the defaults: `sudo sshd -T | grep -i ^kexalgorithms` shows the "
+                         "effective list; `grep -ri kexalgorithms /etc/ssh/` shows where it's set. On RHEL-family "
+                         "systems the list comes from the system crypto policy (`update-crypto-policies`).")
+            steps.append(f"Put mlkem768x25519-sha256 first in that setting ({conf}), or remove the setting to get "
+                         "OpenSSH's defaults back.")
+            where = conf
+            snippet = f"KexAlgorithms {KEX_FULL}\n\n# then\n{reload_cmd}"
+        elif ver >= (8, 5):
+            summary = (f"{name}: upgrade to OpenSSH 9.9 or later (10.0+ uses ML-KEM by default)"
+                       + ("." if offered_sntrup else ". Meanwhile, enable sntrup761x25519, which this version has."))
+            if not offered_sntrup and ver >= (9, 0):
+                steps.append("This version offers sntrup761x25519-sha512 by default, but it isn't offered here, so a "
+                             "KexAlgorithms setting is overriding the defaults. Check with "
+                             "`sudo sshd -T | grep -i ^kexalgorithms`.")
+            elif not offered_sntrup:
+                steps.append("OpenSSH 8.5 to 8.9 support sntrup761x25519-sha512@openssh.com but don't offer it by "
+                             "default: add it to KexAlgorithms as an interim post-quantum option.")
+            if not offered_sntrup:
+                where = conf + " (interim: hybrid sntrup761 until you can upgrade)"
+                snippet = f"KexAlgorithms {KEX_SNTRUP}\n\n# then\n{reload_cmd}"
+            steps.append("Upgrade OpenSSH to 9.9 or later for mlkem768x25519-sha256 (the NIST-standardised hybrid); "
+                         "10.0 and later use it by default.")
+        else:
+            summary = f"{name}: upgrade to OpenSSH 10.0 or later; this version predates post-quantum key exchange."
+            steps.append("Upgrade OpenSSH to 10.0 or later (9.9 is the minimum for mlkem768x25519-sha256).")
+        os_ = ident.get("os")
+        if not windows and ver < (9, 9):
+            if os_ in SSH_DISTRO_UPGRADE:
+                steps.append(SSH_DISTRO_UPGRADE[os_])
+            else:
+                steps.append("Use your OS vendor's OpenSSH 9.9+ package where one exists. RHEL 10.1 and later use "
+                             "ML-KEM for SSH by default.")
+        caveats.append("Keep an existing SSH session open while you reload sshd, so a mistake can't lock you out.")
+        caveats.append("If a hardening baseline or config management (Ansible, Puppet, CIS) sets KexAlgorithms, change "
+                       "it there, or it will be put back.")
+    elif pid in NETWORK_DEVICES:
+        summary = f"{ident.get('name')}: post-quantum SSH depends on the vendor's firmware."
+        steps.append("Check the vendor's release notes for mlkem768x25519-sha256 or sntrup761x25519-sha512 and update "
+                     "the firmware when it's available. Meanwhile, keep device management on an isolated management "
+                     "network or behind a PQ-capable VPN.")
+    elif pid in VENDOR_SSH:
+        summary = f"Update {ident.get('name')} to a version with ML-KEM hybrid key exchange."
+        steps.append(VENDOR_SSH[pid])
+    else:
+        summary = "Upgrade this SSH server to software that offers mlkem768x25519-sha256 (e.g. OpenSSH 10.0+)."
+        steps.append("The SSH software couldn't be identified from its banner. Check the vendor's documentation for "
+                     "mlkem768x25519-sha256 (or at least sntrup761x25519-sha512) support.")
+    caveats.append("Clients without ML-KEM fall back to the other algorithms automatically. OpenSSH 10.1+ clients warn "
+                   "when a server offers no post-quantum key exchange.")
+    return {"summary": summary, "steps": steps, "config_where": where, "config": snippet, "verify": verify,
+            "verify_note": verify_note, "caveats": caveats}
+
+
 # --------------------------------------------------------------- assessment
 def openssh_version(software):
     m = re.search(r"OpenSSH_(\d+)\.(\d+)", software)
@@ -338,7 +533,6 @@ def assess(r):
     r["pq_kex"] = mlkem + other_pq
     r["strict_kex"] = STRICT_KEX in kex
     ver = openssh_version(r["software"])
-    sw = r["software"] or "unknown"
 
     if mlkem:
         r["status"] = "ready"
@@ -351,26 +545,15 @@ def assess(r):
         r["status"] = "not_ready"
         findings.append("No post-quantum key exchange offered. Sessions can be recorded now and decrypted later.")
 
-    if r["status"] != "ready":
-        if ver and ver < (8, 5):
-            recs.append(f"{sw} predates PQ support. Upgrade to OpenSSH 10.0 or later (ML-KEM hybrid is the default there).")
-        elif ver and ver < (9, 9):
-            if not other_pq:
-                recs.append(f"{sw} supports sntrup761x25519-sha512 but it isn't offered: check for a KexAlgorithms "
-                            "override in sshd_config (and files in sshd_config.d).")
-            recs.append(f"Upgrade {sw} to OpenSSH 9.9+ (ideally 10.0+) to get mlkem768x25519-sha256.")
-        elif ver:
-            recs.append(f"{sw} supports mlkem768x25519-sha256 but doesn't offer it. A KexAlgorithms line in "
-                        "sshd_config (or sshd_config.d, or a system crypto policy) is overriding the defaults. "
-                        "Add mlkem768x25519-sha256 at the front of the list.")
-        else:
-            recs.append(f"Not OpenSSH ({sw}). Check the vendor's documentation or roadmap for ML-KEM "
-                        "(mlkem768x25519-sha256) support.")
+    r["identified"] = identify(r)
+    r["fix"] = fix_plan(r, r["identified"])
+    if r["fix"]:
+        recs.append(r["fix"]["summary"])
 
     legacy = classify_legacy(r)
     high = [x for x in legacy if x["severity"] == "high"]
     low = [x for x in legacy if x["severity"] == "low"]
-    if not r["strict_kex"] and ver is not None:
+    if not r["strict_kex"] and (ver is not None or r["software"].startswith("OpenSSH_for_Windows")):
         high.append({"category": "kex", "algorithm": STRICT_KEX + " (missing)", "severity": "high",
                      "reason": "no Terrapin (CVE-2023-48795) countermeasure"})
     for sev, items in (("High", high), ("Low", low)):
@@ -437,10 +620,23 @@ def render_html(results, meta):
                     ([f'<span class="sev low">{lo} low</span>'] if lo else [])
             hyg = " ".join(parts) or '<span class="muted">clean</span>'
         sevmap = {x["algorithm"]: (x["severity"], x["reason"]) for x in r.get("legacy", [])}
+        ident = r.get("identified") or {}
+        fx = r.get("fix")
+        fix_html = ""
+        if fx:
+            fix_html = ('<h4>How to fix</h4><div class="fix"><ol>' + "".join(f"<li>{esc(x)}</li>" for x in fx["steps"]) +
+                        "</ol>" + (f'<div class="muted">{esc(fx["config_where"])}:</div><pre class="code">{esc(fx["config"])}</pre>'
+                                   if fx.get("config") else "") +
+                        f'<div class="muted">Check the result:</div><pre class="code">{esc(fx["verify"])}</pre>'
+                        f'<div class="muted small">{esc(fx["verify_note"])}</div>' +
+                        ("<ul>" + "".join(f'<li class="muted">{esc(c)}</li>' for c in fx["caveats"]) + "</ul>"
+                         if fx.get("caveats") else "") + "</div>")
         detail = ""
         if r["status"] != "error":
             detail = f"""
             <dl>
+              <dt>Identified</dt><dd>{esc(ident.get('label') or 'not identified')}
+                {('<ul>' + ''.join(f'<li>{esc(e)}</li>' for e in ident.get('evidence', [])[1:]) + '</ul>') if len(ident.get('evidence', [])) > 1 else ''}</dd>
               <dt>Banner</dt><dd><code>{esc(r['banner'])}</code></dd>
               <dt>Resolved IP</dt><dd>{esc(r['ip'])}</dd>
               <dt>Key exchange</dt><dd>{algo_chips(r['kex'], r['pq_kex'], sevmap)}</dd>
@@ -455,14 +651,14 @@ def render_html(results, meta):
         <tr class="row" data-status="{r['status']}" data-search="{search}" onclick="toggle({i})">
           <td><span class="badge {r['status']}">{STATUS_LABEL[r['status']]}</span></td>
           <td class="host">{esc(r['host'])}<span class="muted">:{r['port']}</span></td>
-          <td>{esc(r['software'] or r['error'])}</td>
+          <td>{esc((r.get('identified') or {}).get('label') or r['software'] or r['error'])}</td>
           <td class="mono">{esc(pq)}</td>
           <td data-sort="{hi*1000+lo}">{hyg}</td>
         </tr>
         <tr class="detail" id="d{i}" data-status="{r['status']}" data-search="{search}"><td colspan="5">
           <div class="cols">
             <div><h4>Findings</h4><ul>{findings}</ul>
-                 {'<h4>Recommended actions</h4><ul>' + recs + '</ul>' if recs else ''}</div>
+                 {'<h4>Recommended actions</h4><ul>' + recs + '</ul>' if recs else ''}{fix_html}</div>
             <div>{detail}</div>
           </div>
         </td></tr>""")
@@ -496,6 +692,10 @@ def render_html(results, meta):
   td {{ padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }}
   tr.row {{ cursor:pointer; }} tr.row:hover {{ background:#fafaf7; }}
   tr.detail {{ display:none; background:#fcfcfa; }} tr.detail.open {{ display:table-row; }}
+  .fix {{ border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--card); margin:4px 0 12px; }}
+  .fix ol {{ margin:4px 0 8px; padding-left:20px; }} .small {{ font-size:12px; }}
+  pre.code {{ background:#1d1d1b; color:#f2f1ec; padding:8px 10px; border-radius:6px; overflow:auto; white-space:pre;
+             font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:4px 0 8px; }}
   .host {{ font-weight:600; }} .muted {{ color:var(--muted); font-weight:400; }}
   .mono, code {{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }}
   .badge {{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }}
@@ -592,15 +792,16 @@ def render_html(results, meta):
 def write_csv(results, path):
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["host", "port", "ip", "status", "software", "pq_kex", "strict_kex",
-                    "legacy_high", "legacy_low", "error", "recommendations"])
+        w.writerow(["host", "port", "ip", "status", "software", "identified", "pq_kex", "strict_kex",
+                    "legacy_high", "legacy_low", "error", "recommendations", "fix_config"])
         for r in results:
             w.writerow([r["host"], r["port"], r["ip"], STATUS_LABEL[r["status"]], r["software"],
+                        (r.get("identified") or {}).get("label", ""),
                         " ".join(r.get("pq_kex", [])), r.get("strict_kex", ""),
                         " ".join(x["algorithm"] for x in r.get("legacy", []) if x["severity"] == "high"),
                         " ".join(x["algorithm"] for x in r.get("legacy", []) if x["severity"] == "low"),
                         r["error"],
-                        " | ".join(r["recommendations"])])
+                        " | ".join(r["recommendations"]), ((r.get("fix") or {}).get("config") or "")])
 
 
 # --------------------------------------------------------------------- main

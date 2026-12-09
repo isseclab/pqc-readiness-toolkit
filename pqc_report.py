@@ -120,8 +120,13 @@ def from_ssh_server(d, src):
         out.append(asset("ssh_server", name, r, summary,
                          {"kex": [k for k in r.get("kex", []) if not k.startswith(("ext-info", "kex-strict"))],
                           "hostkey": r.get("hostkey", []), "cipher": r.get("ciphers", []), "mac": r.get("macs", [])}, src,
-                         {"protocol": "ssh", "endpoint": name, "software": r.get("software", ""),
-                          "negotiated": pq[0] if pq else ""}))
+                         {"protocol": "ssh", "endpoint": name,
+                          "software": (r.get("identified") or {}).get("label") or r.get("software", ""),
+                          "negotiated": pq[0] if pq else "",
+                          "identified": {k: v for k, v in (r.get("identified") or {}).items()
+                                         if k in ("id", "name", "version", "os", "os_release", "evidence", "confidence")
+                                         and v} or None,
+                          "fix": r.get("fix")}))
     return out
 
 

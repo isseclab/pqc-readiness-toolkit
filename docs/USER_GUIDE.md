@@ -214,11 +214,24 @@ python3 ssh/ssh_pqc_scan.py hosts.txt inventory.csv 10.0.5.0/24 -w 64 --csv ssh.
 sntrup761. *Not ready* = classical only. The client decides what a session
 actually uses, so a server is rated on what it *offers*.
 
-**Recommendations are version-aware.** If the OpenSSH version supports
-ML-KEM but the server doesn't offer it, the report says a `KexAlgorithms`
-setting is overriding the defaults (in `sshd_config`, a `sshd_config.d/`
-drop-in, or a crypto policy). If the version is too old, it gives the version
-to upgrade to.
+**Identification and fix guides.** The banner names the SSH software, so no extra probes are
+needed. The scanner reports the product and version (OpenSSH, OpenSSH for Windows, Dropbear,
+libssh, Go, Cisco, MikroTik and others) and, for Ubuntu and Debian packages, the OS release
+(e.g. `OpenSSH_9.6p1 Ubuntu-3ubuntu13` is the Ubuntu 24.04 package). Each server that isn't
+PQ ready gets a fix guide:
+
+- **OpenSSH 9.9 and later not offering ML-KEM:** a `KexAlgorithms` setting is overriding the
+  defaults. The guide shows how to find it (`sshd -T`, `sshd_config.d`, crypto policies) and the
+  line to set.
+- **OpenSSH 8.5 to 9.8:** upgrade to 9.9+ (10.0+ uses ML-KEM by default), with the distribution
+  release that ships it, plus an interim `sntrup761x25519` line if even that isn't offered.
+- **OpenSSH for Windows before 10.0:** no PQ key exchange at all. Win32-OpenSSH 10.0 adds
+  `mlkem768x25519-sha256` and `sntrup761x25519-sha512`.
+- **Network devices and other implementations:** vendor-specific guidance.
+
+Each guide ends with a check command (`ssh -v -o KexAlgorithms=mlkem768x25519-sha256 ... | grep
+'kex: algorithm'`) and caveats (keep a session open while reloading sshd; change hardening
+baselines at their source).
 
 **Exit code** 2 if any reachable host is Partial or Not ready (useful in CI and
 scheduled jobs), otherwise 0.
@@ -568,6 +581,8 @@ documentation for the exact version you run.
 ### 7.1 OpenSSH
 
 - **ML-KEM needs OpenSSH 9.9+.** From 10.0, `mlkem768x25519-sha256` is the default first choice on both client and server.
+- **Distribution packages:** Ubuntu 24.04 ships 9.6 and Debian 12 ships 9.2 (sntrup761 only). Ubuntu 25.10/26.04 and Debian 13 ship 10.x. RHEL 10.1+ uses ML-KEM for SSH by default.
+- **Windows:** the OpenSSH for Windows builds before 10.0 have no PQ key exchange; Win32-OpenSSH 10.0 adds both hybrids.
 - **Check the effective configuration**, not just the main file. Servers: `sshd -T | grep -i kexalgorithms`. Clients: `ssh -G <host> | grep -i kexalgorithms`.
 - **Look for overrides** in `sshd_config.d/` and `ssh_config.d/` drop-ins, and in system crypto policies (RHEL/Fedora `update-crypto-policies`).
 - **Older clients that can't be upgraded yet** (8.5–8.9): put `sntrup761x25519-sha512@openssh.com` first. The client check prints the exact line.

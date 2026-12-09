@@ -82,6 +82,25 @@ You can mix several targets and files in one run. Duplicates are removed.
 | `--csv FILE` / `--json FILE` | | Also write CSV / full JSON results |
 | `-q, --quiet` | | No per-host progress output |
 
+**Identification and fix guides.** The banner names the SSH software, so no extra probes are
+needed. The scanner reports the product and version (OpenSSH, OpenSSH for Windows, Dropbear,
+libssh, Go, Cisco, MikroTik and others) and, for Ubuntu and Debian packages, the OS release
+(e.g. `OpenSSH_9.6p1 Ubuntu-3ubuntu13` is the Ubuntu 24.04 package). Each server that isn't
+PQ ready gets a fix guide:
+
+- **OpenSSH 9.9 and later not offering ML-KEM:** a `KexAlgorithms` setting is overriding the
+  defaults. The guide shows how to find it (`sshd -T`, `sshd_config.d`, crypto policies) and the
+  line to set.
+- **OpenSSH 8.5 to 9.8:** upgrade to 9.9+ (10.0+ uses ML-KEM by default), with the distribution
+  release that ships it, plus an interim `sntrup761x25519` line if even that isn't offered.
+- **OpenSSH for Windows before 10.0:** no PQ key exchange at all. Win32-OpenSSH 10.0 adds
+  `mlkem768x25519-sha256` and `sntrup761x25519-sha512`.
+- **Network devices and other implementations:** vendor-specific guidance.
+
+Each guide ends with a check command (`ssh -v -o KexAlgorithms=mlkem768x25519-sha256 ... | grep
+'kex: algorithm'`) and caveats (keep a session open while reloading sshd; change hardening
+baselines at their source).
+
 **sshd `MaxStartups`:** sshd can drop bursts of simultaneous connections. If many
 targets sit behind one sshd (for example a load balancer), lower `--workers`.
 
