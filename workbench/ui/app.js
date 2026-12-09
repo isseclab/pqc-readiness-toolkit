@@ -1,13 +1,21 @@
 /* PQC Workbench UI: a small single-page app. No framework, no build step, no inline scripts. */
 "use strict";
 
-const STATUS = { ready: "PQ ready", partial: "Partial", not_ready: "Not ready", error: "Unassessed" };
+const STATUS = { ready: "PQ ready", partial: "Partial", not_ready: "Not ready", error: "No response" };
+const ASSET_STATUSES = ["ready", "partial", "not_ready"];   // assets never have "error": no-response results aren't stored
 const CATS = { ssh_server: "SSH servers", ssh_client: "SSH clients", tls_server: "TLS services",
                tls_client: "TLS clients", ike_gateway: "VPN gateways (IKEv2)" };
 const SCANNERS = { ssh: "SSH servers", tls: "TLS services (HTTPS, mail, LDAP, DB, RDP…)", ike: "IPsec/IKEv2 VPN gateways" };
-const COLORS = { ready: "#1f7a4d", partial: "#b26b00", not_ready: "#b3261e", error: "#9a9a94" };
-const CAT_COLORS = { all: "#1d1d1b", ssh_server: "#1d4ed8", ssh_client: "#60a5fa", tls_server: "#7c3aed",
-                     tls_client: "#c084fc", ike_gateway: "#0d9488" };
+// Chart colours come from the CSS variables, so they follow the light/dark theme.
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COLORS = {}, CAT_COLORS = {};
+function themeColors() {
+  Object.assign(COLORS, { ready: cssVar("--ready"), partial: cssVar("--partial"), not_ready: cssVar("--notready"), error: cssVar("--error") });
+  Object.assign(CAT_COLORS, { all: cssVar("--c-all"), ssh_server: cssVar("--c-ssh-server"), ssh_client: cssVar("--c-ssh-client"),
+    tls_server: cssVar("--c-tls-server"), tls_client: cssVar("--c-tls-client"), ike_gateway: cssVar("--c-ike") });
+  if (window.Chart) { Chart.defaults.color = cssVar("--muted"); Chart.defaults.borderColor = cssVar("--grid"); }
+}
+themeColors();
 const ROLE_RANK = { viewer: 0, operator: 1, admin: 2 };
 
 let me = null;
@@ -39,7 +47,7 @@ function issues(h, l) {
 }
 function statusBar(counts) {
   const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
-  return `<div class="bar">${["ready", "partial", "not_ready", "error"].map(s =>
+  return `<div class="bar">${ASSET_STATUSES.map(s =>
     `<span class="${s}" data-w="${(100 * (counts[s] || 0) / total).toFixed(2)}"></span>`).join("")}</div>`;
 }
 function applyWidths(root) { $$("[data-w]", root).forEach(el => { el.style.width = el.dataset.w + "%"; }); }
@@ -162,7 +170,7 @@ async function loginView() {
 async function dashboardView() {
   const d = await api("/dashboard");
   const cats = Object.keys(CATS).filter(c => Object.values(d.tiles[c]).some(n => n));
-  const all = { ready: 0, partial: 0, not_ready: 0, error: 0 };
+  const all = { ready: 0, partial: 0, not_ready: 0 };
   cats.forEach(c => Object.keys(all).forEach(s => all[s] += d.tiles[c][s]));
   const assessed = all.ready + all.partial + all.not_ready;
   const pct = assessed ? Math.round(100 * all.ready / assessed) : 0;
@@ -170,7 +178,7 @@ async function dashboardView() {
     const a = c.ready + c.partial + c.not_ready;
     return `<a class="card tile" href="${link}"><div class="l">${esc(label)}</div>
       <div class="n">${a ? Math.round(100 * c.ready / a) : 0}%<span class="muted"> PQ ready</span></div>
-      ${statusBar(c)}<div class="small muted">${c.ready} ready · ${c.partial} partial · ${c.not_ready} not ready${c.error ? " · " + c.error + " unassessed" : ""}</div></a>`;
+      ${statusBar(c)}<div class="small muted">${c.ready} ready · ${c.partial} partial · ${c.not_ready} not ready</div></a>`;
   };
   if (!d.totals.assets) {
     view(`<h1>Dashboard</h1><p class="sub">${esc(me.org_name || "")}</p>
@@ -183,7 +191,7 @@ async function dashboardView() {
   const app = view(`<div class="row"><div><h1>Dashboard</h1><div class="sub">${me.org_name ? esc(me.org_name) + " · " : ""}${d.totals.assets} assets · ${d.totals.runs} runs</div></div><div class="spacer"></div>
       ${can("operator") ? '<a class="button" href="#/scans">Run a scan</a>' : ""}</div>
     <div class="card"><div class="row"><div><div class="small muted">Overall</div>
-      <div class="tile"><div class="n">${pct}%<span class="muted"> of ${assessed} assessed assets use post-quantum key exchange by default</span></div></div></div></div>
+      <div class="tile"><div class="n">${pct}%<span class="muted"> of ${assessed} assets use post-quantum key exchange by default</span></div></div></div></div>
       ${statusBar(all)}</div>
     <div class="grid" id="tiles">${cats.map(c => tile(CATS[c], d.tiles[c], "#/assets?category=" + c)).join("")}</div>
     <div class="grid2"><div><h2>PQ readiness over time</h2><div class="card"><div class="chartbox"><canvas id="c1"></canvas></div></div></div>
@@ -204,7 +212,7 @@ async function dashboardView() {
       scales: { y: { min: 0, max: 100, ticks: { callback: v => v + "%" } } },
       plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y == null ? "—" : c.parsed.y + "%"}` } } } }
   }));
-  const mix = c => ({ labels, datasets: ["ready", "partial", "not_ready", "error"].map(s => ({
+  const mix = c => ({ labels, datasets: ASSET_STATUSES.map(s => ({
     label: STATUS[s], data: d.series.data[c][s], backgroundColor: COLORS[s], stack: "s" })) });
   const c2 = new Chart($("#c2"), { type: "bar", data: mix("all"),
     options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
@@ -225,7 +233,7 @@ function changesTable(changes) {
   return `<table><thead><tr><th>When</th><th>Asset</th><th>Change</th><th>Now</th></tr></thead><tbody>${changes.map(c =>
     `<tr class="click" data-href="#/assets/${c.asset_id}"><td class="small">${when(c.at)}</td>
      <td><b>${esc(c.name)}</b><div class="small muted">${esc(CATS[c.category] || c.category)}</div></td>
-     <td class="change ${c.kind}">${c.kind === "improved" ? "▲ improved" : c.kind === "regressed" ? "▼ regressed" : "◆ reachability"}<div class="small">${esc(STATUS[c.from])} → ${esc(STATUS[c.to])}</div></td>
+     <td class="change ${c.kind}">${c.kind === "improved" ? "▲ improved" : "▼ regressed"}<div class="small">${esc(STATUS[c.from])} → ${esc(STATUS[c.to])}</div></td>
      <td class="mono small">${esc(c.summary)}</td></tr>`).join("")}</tbody></table>`;
 }
 
@@ -233,7 +241,7 @@ function runsTable(runs, title) {
   if (!runs.length) return "";
   return `<h2>${esc(title)}</h2><table><thead><tr><th>#</th><th>List</th><th>Type</th><th>State</th><th>Started</th><th>Result</th></tr></thead><tbody>${runs.map(r => {
     const s = r.summary || {};
-    const res = r.state === "done" ? (s.assets != null ? `${s.ready || 0} ready · ${s.partial || 0} partial · ${s.not_ready || 0} not ready · ${s.error || 0} unassessed${s.skipped ? ` · ${s.skipped} skipped` : ""}` : esc(r.error || "")) : esc(r.error || "");
+    const res = r.state === "done" ? (s.assets != null ? `${s.ready || 0} ready · ${s.partial || 0} partial · ${s.not_ready || 0} not ready · ${s.error || 0} no response${s.skipped ? ` · ${s.skipped} skipped` : ""}` : esc(r.error || "")) : esc(r.error || "");
     return `<tr class="click" data-href="#/runs/${r.id}"><td>${r.id}</td><td>${esc(r.list_name || "")}</td><td>${esc(r.kind.toUpperCase())}</td>
       <td><span class="badge ${esc(r.state)}">${esc(r.state)}</span></td><td class="small">${when(r.started_at || r.queued_at)}</td><td class="small">${res}</td></tr>`;
   }).join("")}</tbody></table>`;
@@ -249,7 +257,7 @@ async function assetsView() {
     <form id="filters" class="row">
       <select name="category"><option value="">All categories</option>${Object.entries(CATS).map(([k, v]) =>
         `<option value="${k}" ${q.get("category") === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
-      <select name="status"><option value="">Any status</option>${Object.entries(STATUS).map(([k, v]) =>
+      <select name="status"><option value="">Any status</option>${ASSET_STATUSES.map(k => [k, STATUS[k]]).map(([k, v]) =>
         `<option value="${k}" ${q.get("status") === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
       <input type="text" name="q" placeholder="Search name, software or key exchange…" value="${esc(q.get("q") || "")}">
       <button type="submit">Filter</button></form>
@@ -303,7 +311,7 @@ async function assetView(id) {
 
 // -------------------------------------------------------------------- scans
 async function scansView() {
-  const [l, r] = await Promise.all([api("/lists"), api("/runs?limit=30")]);
+  const [l, r, sc] = await Promise.all([api("/lists"), api("/runs?limit=30"), api("/schedules")]);
   const app = view(`<div class="row"><div><h1>Scans</h1><div class="sub">Target lists and scan runs.</div></div><div class="spacer"></div>
       ${can("operator") ? '<a class="button primary" href="#/lists/new">New target list</a>' : ""}</div>
     <h2>Target lists</h2>${l.lists.length ? `<table><thead><tr><th>Name</th><th>Scanner</th><th>Targets</th><th>Last run</th><th></th></tr></thead><tbody>${l.lists.map(x => {
@@ -314,6 +322,9 @@ async function scansView() {
         <td class="small">${lr ? `<a href="#/runs/${lr.id}">#${lr.id}</a> <span class="badge ${esc(lr.state)}">${esc(lr.state)}</span> ${when(lr.finished_at)}` : '<span class="muted">never</span>'}</td>
         <td>${can("operator") ? `<button data-run="${x.id}">Run now</button>` : ""}</td></tr>`;
     }).join("")}</tbody></table>` : '<div class="card empty">No target lists yet.</div>'}
+    <h2>Schedules</h2>${sc.schedules.length ? scheduleRows(sc.schedules, { showList: true }) +
+      '<p class="small muted">Add, edit or pause a schedule from its target list\'s page.</p>'
+      : `<div class="card empty">No schedules yet. Open a target list and choose <b>Add schedule</b>.</div>`}
     ${runsTable(r.runs, "Recent runs") || '<h2>Recent runs</h2><div class="card empty">No runs yet.</div>'}`);
   $$("[data-run]", app).forEach(b => b.addEventListener("click", async () => {
     b.disabled = true;
@@ -351,7 +362,8 @@ async function listEditView(id) {
           <div class="help" id="thelp"></div></div>
       </div></div>
       ${ro ? "" : `<div class="row"><button class="primary" type="submit">Save</button>${isNew ? "" : '<button type="button" id="saverun">Save and run now</button><div class="spacer"></div><button type="button" class="danger" id="del">Delete list</button>'}</div>`}
-    </form>`);
+    </form>${isNew ? "" : '<div id="schedules"></div>'}`);
+  if (!isNew) listSchedules(app, id).catch(e => { $("#schedules", app).innerHTML = errorBox(e.message); });
   const help = {
     ssh: "Host names, IPs, host:port, [IPv6]:port or CIDR ranges (e.g. 10.0.5.0/24). Default port 22.",
     tls: "Host names, URLs (https://app:8443, smtp://mail, imaps://mail, ldap://dc01, postgres://db, rdp://host), IPs or CIDR ranges. CSV with url,sni,protocol columns also works.",
@@ -390,6 +402,127 @@ async function listEditView(id) {
   }
 }
 
+// ---------------------------------------------------------------- schedules
+const NOTIFY = { never: "Don't email", always: "After every run", changes: "When something changes or the scan fails",
+                 failure: "Only if the scan fails" };
+const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function scheduleRows(list, { showList = false, actions = false } = {}) {
+  if (!list.length) return '<div class="card empty">No schedules yet.</div>';
+  return `<table><thead><tr><th>Schedule</th>${showList ? "<th>Target list</th>" : ""}<th>Next run</th><th>Email</th><th>Last run</th>${actions ? "<th></th>" : ""}</tr></thead><tbody>${list.map(s =>
+    `<tr><td><b>${esc(s.name)}</b>${s.enabled ? "" : ' <span class="badge paused">paused</span>'}<div class="small muted">${esc(s.describe)} · ${esc(zoneName(s.timezone))}</div></td>
+     ${showList ? `<td><a href="#/lists/${s.list_id}">${esc(s.list_name)}</a> <span class="small muted">${esc(s.scanner.toUpperCase())}</span></td>` : ""}
+     <td class="small">${s.enabled ? when(s.next_run_at) : '<span class="muted">—</span>'}</td>
+     <td class="small">${s.notify_when === "never" ? '<span class="muted">off</span>' : `${esc(NOTIFY[s.notify_when])}<div class="muted">${esc(s.recipients.join(", "))}</div>`}</td>
+     <td class="small">${s.last_run_id ? `<a href="#/runs/${s.last_run_id}">#${s.last_run_id}</a> ${s.last_state ? `<span class="badge ${esc(s.last_state)}">${esc(s.last_state)}</span>` : ""}
+        ${s.last_notify ? `<div class="muted">${esc(s.last_notify)}</div>` : ""}` : '<span class="muted">never</span>'}</td>
+     ${actions ? `<td class="actions"><button data-sedit="${s.id}">Edit</button> <button data-spause="${s.id}">${s.enabled ? "Pause" : "Resume"}</button> <button class="danger" data-sdel="${s.id}">Delete</button></td>` : ""}</tr>`).join("")}</tbody></table>`;
+}
+
+function scheduleBody(s) {
+  return { list_id: s.list_id, name: s.name, mode: s.mode, preset: s.preset, cron: s.cron, enabled: !!s.enabled,
+           notify_when: s.notify_when, recipients: s.recipients };
+}
+
+function scheduleForm(s, zone, mailOk) {
+  const p = s.preset || { freq: "daily", time: "02:00", dow: 1, dom: 1, minute: 0 };
+  const opt = (v, cur, label) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(label)}</option>`;
+  return `<form id="sf" class="card"><h3>${s.id ? "Edit schedule" : "New schedule"}</h3><div id="smsg"></div>
+    <div class="grid2"><div>
+      <div class="field"><label>Name</label><input type="text" name="name" value="${esc(s.id ? s.name : "")}" placeholder="optional, e.g. Nightly DMZ scan"></div>
+      <div class="field"><label>Repeat</label><select name="mode">${opt("preset", s.mode || "preset", "Simple")}${opt("cron", s.mode, "Cron expression")}</select></div>
+      <div id="sp-preset"><div class="row">
+        <div class="field"><label>Every</label><select name="freq">${["hourly", "daily", "weekly", "monthly"].map(f => opt(f, p.freq, { hourly: "Hour", daily: "Day", weekly: "Week", monthly: "Month" }[f])).join("")}</select></div>
+        <div class="field" id="sp-dow"><label>On</label><select name="dow">${DOW.map((d, i) => opt(i, p.dow ?? 1, d)).join("")}</select></div>
+        <div class="field narrow" id="sp-dom"><label>Day of month</label><input type="number" name="dom" min="1" max="28" value="${esc(p.dom || 1)}"></div>
+        <div class="field narrow" id="sp-time"><label>At</label><input type="time" name="time" value="${esc(p.time || "02:00")}"></div>
+        <div class="field narrow" id="sp-minute"><label>Minute past</label><input type="number" name="minute" min="0" max="59" value="${esc(p.minute ?? 0)}"></div>
+      </div></div>
+      <div id="sp-cron" class="field"><label>Cron expression</label><input type="text" class="mono" name="cron" value="${esc(s.mode === "cron" ? s.cron : "")}" placeholder="30 2 * * 1-5">
+        <div class="help">minute hour day-of-month month day-of-week, e.g. <code>30 2 * * 1-5</code> = 02:30 on weekdays. At most every 15 minutes.</div></div>
+      <div class="preview" id="sprev"></div>
+      <div class="help">Times are in ${esc(zoneName(zone))}${can("admin") ? ' (change under <a href="#/settings">Settings</a>)' : ""}.</div>
+    </div><div>
+      <div class="field"><label>Email results</label><select name="notify_when">${Object.entries(NOTIFY).map(([k, v]) => opt(k, s.notify_when || "never", v)).join("")}</select></div>
+      <div class="field" id="sp-rcpt"><label>Send to</label><textarea class="short" name="recipients" placeholder="one address per line">${esc((s.recipients || []).join("\n"))}</textarea>
+        <div class="help">The email has the result summary and changes; the full scanner report is attached.${mailOk ? "" : " <b>Email isn't set up yet</b>" + (can("admin") ? ' — configure it under <a href="#/settings">Settings</a>.' : "; ask an admin.")}</div></div>
+      <div class="field"><label class="check"><input type="checkbox" name="enabled" ${s.enabled === 0 ? "" : "checked"}> Enabled</label></div>
+    </div></div>
+    <div class="row"><button class="primary" type="submit">Save schedule</button><button type="button" id="scancel">Cancel</button></div></form>`;
+}
+
+function bindScheduleForm(root, s, listId, done) {
+  const f = $("#sf", root);
+  const val = n => f.elements[n].value;
+  const timing = () => ({ mode: val("mode"), cron: val("cron"),
+    preset: { freq: val("freq"), time: val("time"), dow: Number(val("dow")), dom: Number(val("dom")), minute: Number(val("minute")) } });
+  let t = null;
+  const preview = async () => {
+    const el = $("#sprev", root);
+    if (!el || !f.isConnected) return;
+    if (val("mode") === "cron" && !val("cron").trim()) { el.textContent = ""; return; }
+    try {
+      const r = await api("/schedules/preview", { method: "POST", body: timing() });
+      el.classList.remove("bad");
+      el.textContent = "Next runs: " + r.next.slice(0, 3).map(x => new Date(x).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })).join(" · ");
+    } catch (e) { el.classList.add("bad"); el.textContent = e.message; }
+  };
+  const sync = () => {
+    const cronMode = val("mode") === "cron", fq = val("freq");
+    $("#sp-preset", root).classList.toggle("hidden", cronMode);
+    $("#sp-cron", root).classList.toggle("hidden", !cronMode);
+    $("#sp-dow", root).classList.toggle("hidden", fq !== "weekly");
+    $("#sp-dom", root).classList.toggle("hidden", fq !== "monthly");
+    $("#sp-time", root).classList.toggle("hidden", fq === "hourly");
+    $("#sp-minute", root).classList.toggle("hidden", fq !== "hourly");
+    $("#sp-rcpt", root).classList.toggle("hidden", val("notify_when") === "never");
+    clearTimeout(t); t = setTimeout(preview, 300);
+  };
+  f.addEventListener("input", sync); f.addEventListener("change", sync); sync();
+  $("#scancel", root).addEventListener("click", () => { clearTimeout(t); done(false); });
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const body = { ...timing(), list_id: listId, name: val("name"), enabled: f.elements.enabled.checked,
+      notify_when: val("notify_when"), recipients: val("notify_when") === "never" ? [] : val("recipients").split(/[\s,;]+/).filter(Boolean) };
+    try {
+      const r = await api(s.id ? "/schedules/" + s.id : "/schedules", { method: s.id ? "PUT" : "POST", body });
+      clearTimeout(t);
+      toast(r.enabled ? `Saved. Next run ${new Date(r.next_run_at).toLocaleString()}.` : "Saved (paused).");
+      if (r.warnings && r.warnings.length) setTimeout(() => toast(r.warnings[0]), 3600);
+      done(true);
+    } catch (e) { $("#smsg", root).innerHTML = errorBox(e.message); }
+  });
+}
+
+async function listSchedules(root, listId) {
+  const box = $("#schedules", root);
+  if (!box) return;
+  const d = await api("/schedules?list_id=" + listId);
+  const edit = can("operator");
+  box.innerHTML = `<h2 class="row">Schedules<span class="spacer"></span>${edit ? '<button id="addsch">Add schedule</button>' : ""}</h2>
+    <div id="schform"></div>${scheduleRows(d.schedules, { actions: edit })}`;
+  if (!edit) return;
+  const open = s => {
+    const holder = $("#schform", box);
+    holder.innerHTML = scheduleForm(s, d.timezone, d.mail_configured);
+    bindScheduleForm(holder, s, Number(listId), changed => { holder.innerHTML = ""; if (changed) listSchedules(root, listId); });
+    holder.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("#addsch", box).addEventListener("click", () => open({ enabled: 1, notify_when: "never", recipients: [] }));
+  const byId = id => d.schedules.find(x => x.id === Number(id));
+  $$("[data-sedit]", box).forEach(b => b.addEventListener("click", () => open(byId(b.dataset.sedit))));
+  $$("[data-spause]", box).forEach(b => b.addEventListener("click", async () => {
+    const s = byId(b.dataset.spause);
+    try { await api("/schedules/" + s.id, { method: "PUT", body: { ...scheduleBody(s), enabled: !s.enabled } }); listSchedules(root, listId); }
+    catch (e) { toast(e.message); }
+  }));
+  $$("[data-sdel]", box).forEach(b => b.addEventListener("click", async () => {
+    const s = byId(b.dataset.sdel);
+    if (!confirm(`Delete the schedule "${s.name}"? Past runs stay.`)) return;
+    try { await api("/schedules/" + s.id, { method: "DELETE" }); listSchedules(root, listId); } catch (e) { toast(e.message); }
+  }));
+}
+
 async function runView(id) {
   const r = await api("/runs/" + id);
   const s = r.summary || {};
@@ -401,6 +534,7 @@ async function runView(id) {
       ${r.started_at ? " · started " + when(r.started_at) : ""}${r.finished_at ? " · finished " + when(r.finished_at) : ""}
       ${r.tool_version ? " · scanner v" + esc(r.tool_version) : ""}</div>
     ${r.error ? `<div class="warn-box">${esc(r.error)}</div>` : ""}
+    ${r.notify_status ? `<div class="${/^failed/.test(r.notify_status) ? "warn-box" : "ok-box"}">Email ${esc(r.notify_status)}${r.notified_at ? " · " + when(r.notified_at) : ""}</div>` : ""}
     ${r.state === "done" && s.assets != null ? `<div class="grid">${["ready", "partial", "not_ready", "error"].map(k =>
       `<div class="card tile"><div class="l">${esc(STATUS[k])}</div><div class="n">${s[k] || 0}</div></div>`).join("")}
       <div class="card tile"><div class="l">Skipped (scope)</div><div class="n">${s.skipped || 0}</div></div></div>` : ""}
@@ -433,7 +567,10 @@ async function settingsView() {
   const app = view(`<h1>Settings</h1><div id="msg"></div>
     <div class="grid2"><div>
       <h2>Organisation</h2><form id="org" class="card"><div class="field"><label>Organisation name</label>
-        <input type="text" name="org_name" value="${esc(s.org_name)}"></div><button type="submit">Save</button></form>
+        <input type="text" name="org_name" value="${esc(s.org_name)}"></div>
+        <div class="field"><label>Time zone</label><select name="timezone">${zones(s.timezone).map(z => `<option value="${esc(z.value)}" ${z.value === s.timezone ? "selected" : ""}>${esc(z.label)}</option>`).join("")}</select>
+          <div class="help">Schedules run at these local times.${browserZone() && browserZone() !== s.timezone ? ` Your browser is on ${esc(browserZone())}.` : ""}</div></div>
+        <button type="submit">Save</button></form>
       <h2>Scan scope</h2><form id="scope" class="card">
         <p class="small">Internal addresses (RFC 1918, 100.64/10, loopback, link-local, IPv6 ULA) can always be scanned.</p>
         <div class="field"><label class="check"><input type="checkbox" name="public_ack" ${s.public_ack ? "checked" : ""}>
@@ -443,6 +580,25 @@ async function settingsView() {
         <div class="field"><label>Allow-list (optional)</label><textarea class="mono" name="allow_list" placeholder="10.0.0.0/8&#10;example.com">${esc(s.allow_list.join("\n"))}</textarea>
           <div class="help">If set, scans only reach these CIDRs and domains (and their subdomains), even internal ones. One per line.</div></div>
         <button type="submit">Save scope</button></form>
+      <h2>Email</h2><form id="mail" class="card">
+        <p class="small">Used to email scheduled scan results. For Gmail: server <code>smtp.gmail.com</code>, port 587 with STARTTLS
+          (or 465 with SSL/TLS), your Gmail address as username and From, and an
+          <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">App Password</a> (needs 2-Step Verification).</p>
+        <div class="row"><div class="field"><label>SMTP server</label><input type="text" name="host" value="${esc(s.mail.host)}" placeholder="smtp.gmail.com"></div>
+          <div class="field narrow"><label>Port</label><input type="number" name="port" min="1" max="65535" value="${esc(s.mail.port || 587)}"></div>
+          <div class="field"><label>Security</label><select name="security"><option value="starttls" ${s.mail.security !== "ssl" ? "selected" : ""}>STARTTLS (587)</option>
+            <option value="ssl" ${s.mail.security === "ssl" ? "selected" : ""}>SSL/TLS (465)</option></select></div></div>
+        <div class="row"><div class="field"><label>Username</label><input type="text" name="username" value="${esc(s.mail.username)}" autocomplete="off" placeholder="you@gmail.com"></div>
+          <div class="field"><label>Password</label><input type="password" name="password" autocomplete="new-password" placeholder="${s.mail.password_set ? "saved — leave blank to keep" : "App Password"}"></div></div>
+        ${s.mail.password_set ? '<div class="field"><label class="check"><input type="checkbox" name="clear_password"> Remove the saved password</label></div>' : ""}
+        <div class="row"><div class="field"><label>From address</label><input type="text" name="from" value="${esc(s.mail.from)}" placeholder="you@gmail.com"></div>
+          <div class="field"><label>From name</label><input type="text" name="from_name" value="${esc(s.mail.from_name)}"></div></div>
+        <div class="field"><label>Workbench address (for links in emails)</label><input type="text" name="base_url" value="${esc(s.mail.base_url)}" placeholder="${esc(s.mail.default_base_url)}">
+          <div class="help">Leave blank to use ${esc(s.mail.default_base_url)}.</div></div>
+        <div class="help">The password is stored in the workbench database on the data volume; it's never shown again. Treat backups of the volume as sensitive.</div>
+        <div class="row"><button type="submit">Save email settings</button></div>
+        <div class="row"><input type="text" name="test_to" placeholder="send a test to…" value="${esc(me.username.includes("@") ? me.username : s.mail.from)}"><button type="button" id="mailtest" ${s.mail.configured ? "" : "disabled"}>Send test email</button></div>
+      </form>
     </div><div>
       <h2>Users</h2><table><thead><tr><th>User</th><th>Role</th><th>Last sign-in</th><th></th></tr></thead><tbody>${u.users.map(x =>
         `<tr><td><b>${esc(x.username)}</b>${x.disabled ? ' <span class="badge cancelled">disabled</span>' : ""}${x.locked ? ' <span class="badge failed">locked</span>' : ""}<div class="small muted">${esc(x.display_name || "")}</div></td>
@@ -459,8 +615,25 @@ async function settingsView() {
   const msg = (html) => { $("#msg").innerHTML = html; window.scrollTo(0, 0); };
   $("#org", app).addEventListener("submit", async ev => {
     ev.preventDefault();
-    try { await api("/settings", { method: "PUT", body: { org_name: new FormData(ev.target).get("org_name") } }); me = await api("/me"); toast("Saved."); }
+    const f = new FormData(ev.target);
+    try { await api("/settings", { method: "PUT", body: { org_name: f.get("org_name"), timezone: f.get("timezone") } }); me = await api("/me"); toast("Saved."); }
     catch (e) { msg(errorBox(e.message)); }
+  });
+  $("#mail", app).addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    const mail = { host: f.get("host"), port: Number(f.get("port")), security: f.get("security"), username: f.get("username"),
+      password: f.get("password"), clear_password: !!f.get("clear_password"), from: f.get("from"), from_name: f.get("from_name"),
+      base_url: f.get("base_url") };
+    try { await api("/settings", { method: "PUT", body: { mail } }); toast("Email settings saved."); settingsView(); }
+    catch (e) { msg(errorBox(e.message)); }
+  });
+  $("#mailtest", app).addEventListener("click", async ev => {
+    const b = ev.target; b.disabled = true; b.textContent = "Sending…";
+    try { await api("/settings/mail/test", { method: "POST", body: { to: $("#mail [name=test_to]", app).value } });
+      msg('<div class="ok-box">Test email sent. Check the inbox (and the spam folder).</div>'); }
+    catch (e) { msg(errorBox("Test email failed: " + e.message)); }
+    b.disabled = false; b.textContent = "Send test email";
   });
   $("#scope", app).addEventListener("submit", async ev => {
     ev.preventDefault();
@@ -488,6 +661,43 @@ async function settingsView() {
     try { await api("/users/" + b.dataset.unlock, { method: "PATCH", body: { unlock: true } }); settingsView(); }
     catch (e) { msg(errorBox(e.message)); }
   }));
+}
+
+function browserZone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return ""; } }
+// One entry per commonly used time zone (not every city), listed west to east with the current UTC offset.
+const TIME_ZONES = [
+  ["Pacific/Honolulu", "Hawaii"], ["America/Anchorage", "Alaska"], ["America/Los_Angeles", "Pacific Time (US & Canada)"],
+  ["America/Phoenix", "Arizona"], ["America/Denver", "Mountain Time (US & Canada)"], ["America/Chicago", "Central Time (US & Canada)"],
+  ["America/Mexico_City", "Mexico City"], ["America/New_York", "Eastern Time (US & Canada)"], ["America/Bogota", "Bogotá, Lima"],
+  ["America/Halifax", "Atlantic Time (Canada)"], ["America/St_Johns", "Newfoundland"], ["America/Sao_Paulo", "Brasília, São Paulo"],
+  ["America/Argentina/Buenos_Aires", "Buenos Aires"], ["Atlantic/Azores", "Azores"], ["UTC", "UTC"],
+  ["Europe/London", "London, Dublin, Lisbon"], ["Europe/Paris", "Central Europe (Paris, Berlin, Madrid, Rome)"],
+  ["Africa/Lagos", "West Africa (Lagos)"], ["Europe/Athens", "Eastern Europe (Athens, Helsinki, Kyiv)"],
+  ["Africa/Johannesburg", "South Africa"], ["Africa/Cairo", "Cairo"], ["Asia/Jerusalem", "Israel"],
+  ["Europe/Moscow", "Moscow, Istanbul"], ["Africa/Nairobi", "East Africa (Nairobi)"], ["Asia/Riyadh", "Riyadh, Kuwait"],
+  ["Asia/Tehran", "Tehran"], ["Asia/Dubai", "Gulf (Dubai, Abu Dhabi)"], ["Asia/Karachi", "Pakistan"],
+  ["Asia/Kolkata", "India"], ["Asia/Kathmandu", "Nepal"], ["Asia/Dhaka", "Bangladesh"], ["Asia/Bangkok", "Bangkok, Jakarta, Hanoi"],
+  ["Asia/Singapore", "Singapore, Kuala Lumpur, Manila"], ["Asia/Shanghai", "China, Hong Kong, Taiwan"], ["Australia/Perth", "Perth"],
+  ["Asia/Tokyo", "Japan"], ["Asia/Seoul", "Korea"], ["Australia/Adelaide", "Adelaide"], ["Australia/Brisbane", "Brisbane"],
+  ["Australia/Sydney", "Sydney, Melbourne, Canberra"], ["Pacific/Noumea", "New Caledonia, Solomon Is."], ["Pacific/Auckland", "New Zealand"],
+];
+function utcOffset(z) {
+  try {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: z, timeZoneName: "shortOffset" }).formatToParts(new Date());
+    const o = (p.find(x => x.type === "timeZoneName") || {}).value || "GMT";
+    const m = o.match(/GMT([+-])(\d+)(?::(\d+))?/);
+    return m ? `UTC${m[1] === "-" ? "−" : "+"}${m[2].padStart(2, "0")}:${m[3] || "00"}` : "UTC±00:00";
+  } catch (e) { return ""; }
+}
+function zoneName(z) { const f = TIME_ZONES.find(([v]) => v === z); return f && z !== "UTC" ? `${f[1]}` : z; }
+function zones(current) {
+  const list = TIME_ZONES.slice();
+  // Keep a zone that's saved or used by this browser selectable even if it isn't one of the common ones.
+  [current, browserZone()].forEach(z => { if (z && !list.some(([v]) => v === z)) list.push([z, z.replace(/_/g, " ")]); });
+  const mins = o => { const m = o.match(/([+−-])(\d+):(\d+)/); return m ? (m[1] === "+" ? 1 : -1) * (m[2] * 60 + +m[3]) : 0; };
+  return list.map(([v, label]) => ({ value: v, off: utcOffset(v), label }))
+    .map((z, i) => ({ ...z, i })).sort((a, b) => mins(a.off) - mins(b.off) || a.i - b.i)   // offsets shift with daylight saving
+    .map(z => ({ value: z.value, label: `(${z.off}) ${z.label}` }));
 }
 
 async function auditView() {
@@ -521,4 +731,20 @@ $("#logout").addEventListener("click", async () => {
   me = null; location.hash = "#/login";
 });
 window.addEventListener("hashchange", router);
+
+// Theme: Auto (follow the computer), Light or Dark; remembered per browser.
+function setTheme(t) {
+  try { t === "auto" ? localStorage.removeItem("pqc-theme") : localStorage.setItem("pqc-theme", t); } catch (e) { /* ignore */ }
+  if (t === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  themeChanged();
+}
+function themeChanged() {
+  themeColors();
+  if (charts.length) router();      // redraw charts in the new colours
+}
+$("#theme").value = document.documentElement.getAttribute("data-theme") || "auto";
+$("#theme").addEventListener("change", ev => setTheme(ev.target.value));
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if ($("#theme").value === "auto") themeChanged(); }); }
+catch (e) { /* older browsers */ }
 router();

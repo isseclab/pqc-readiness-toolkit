@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>PQC Workbench</title>
+  <meta name="color-scheme" content="light dark">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:,">
 </head>
@@ -17,7 +19,9 @@
       <a href="#/settings" data-nav="settings" data-role="admin">Settings</a>
       <a href="#/audit" data-nav="audit" data-role="admin">Audit log</a>
     </nav>
-    <div class="who"><span id="who"></span> <a href="#/account">Account</a> <button id="logout" class="link">Sign out</button></div>
+    <div class="who"><select id="theme" class="theme" aria-label="Theme" title="Theme">
+        <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      <span id="who"></span> <a href="#/account">Account</a> <button id="logout" class="link">Sign out</button></div>
   </header>
   <div id="banner" class="banner hidden"></div>
   <main id="app"><p class="muted">Loading…</p></main>

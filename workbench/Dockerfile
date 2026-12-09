@@ -8,7 +8,7 @@ ARG S6_ARCH=x86_64
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends nginx fcgiwrap python3 openssl ca-certificates xz-utils \
+ && apt-get install -y --no-install-recommends nginx fcgiwrap python3 openssl ca-certificates tzdata xz-utils \
  && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default
 
 ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz /tmp/
@@ -33,7 +33,10 @@ COPY workbench/ui/ /opt/pqc-workbench/ui/
 COPY workbench/migrations/ /opt/pqc-workbench/migrations/
 COPY workbench/rootfs/ /
 
+# Normalise permissions: the build context may have restrictive modes (e.g. 0600), but nginx, the API
+# (www-data) and the scheduler (pqcscan) must be able to read the code.
 RUN rm -rf /opt/pqc/*/examples /opt/pqc/*/__pycache__ \
+ && chmod -R u=rwX,go=rX /opt/pqc /opt/pqc-workbench /etc/nginx /etc/s6-overlay \
  && chmod 755 /opt/pqc-workbench/api/api.py /opt/pqc-workbench/runner/*.py /opt/pqc-workbench/runner/start.sh \
           /etc/s6-overlay/s6-rc.d/*/run \
  && python3 -m compileall -q /opt/pqc /opt/pqc-workbench

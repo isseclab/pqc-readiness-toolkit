@@ -15,11 +15,11 @@ import traceback
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from pqcwb import VERSION, auth, config, db, scope, targets  # noqa: E402
+from pqcwb import VERSION, auth, config, cron, db, notify, scope, targets  # noqa: E402
 
 COOKIE = "pqcwb_session"
 CATEGORIES = ["ssh_server", "ssh_client", "tls_server", "tls_client", "ike_gateway"]
-STATUSES = ["ready", "partial", "not_ready", "error"]
+STATUSES = ["ready", "partial", "not_ready"]          # assets only ever have these (no-response results are not stored)
 MAX_BODY = 5 * 1024 * 1024
 
 
@@ -474,6 +474,135 @@ def runs_report(con, req, run_id):
              "style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"])
 
 
+# ----------------------------------------------------------------- schedules
+def org_tz(con):
+    z = db.get_setting(con, "timezone", "UTC") or "UTC"
+    return z if cron.valid_tz(z) else "UTC"
+
+
+def schedule_out(r, zone):
+    d = dict(r)
+    d["preset"] = jload(d.get("preset"), None)
+    d["recipients"] = jload(d.get("recipients"), [])
+    d["describe"] = cron.describe(d["mode"], d["preset"], d["cron"])
+    d["timezone"] = zone
+    return d
+
+
+SCHEDULE_SQL = ("SELECT s.*, l.name AS list_name, l.scanner, r.state AS last_state, r.notify_status AS last_notify "
+                "FROM schedules s JOIN target_lists l ON l.id = s.list_id LEFT JOIN runs r ON r.id = s.last_run_id")
+
+
+def parse_schedule(b, zone):
+    """Validate the timing part of a schedule body. Returns (mode, preset, cron_expr, Cron)."""
+    mode = b.get("mode")
+    try:
+        if mode == "preset":
+            p = b.get("preset") or {}
+            preset = {"freq": p.get("freq")}
+            if preset["freq"] == "hourly":
+                preset["minute"] = int(p.get("minute") or 0)
+            else:
+                hh, mm = (str(p.get("time") or "").split(":") + ["", ""])[:2]
+                preset["time"] = f"{int(hh or 0):02d}:{int(mm or 0):02d}" if hh.isdigit() and mm.isdigit() else ""
+                if preset["freq"] == "weekly":
+                    preset["dow"] = int(p.get("dow") or 0)
+                if preset["freq"] == "monthly":
+                    preset["dom"] = int(p.get("dom") or 1)
+            expr = cron.preset_to_cron(preset)
+        elif mode == "cron":
+            preset, expr = None, " ".join(str(b.get("cron") or "").split())
+        else:
+            raise HTTPError(400, "Mode must be preset or cron.")
+        c = cron.Cron(expr)
+        cron.check_interval(c, zone)
+    except (cron.CronError, ValueError, TypeError) as e:
+        raise HTTPError(400, str(e) or "Invalid schedule.")
+    return mode, preset, expr, c
+
+
+@route("GET", r"/schedules", role="viewer")
+def schedules_list(con, req):
+    zone = org_tz(con)
+    where, args = "", []
+    if str(req.query.get("list_id", "")).isdigit():
+        where, args = " WHERE s.list_id=?", [int(req.query["list_id"])]
+    return {"schedules": [schedule_out(r, zone) for r in con.execute(SCHEDULE_SQL + where + " ORDER BY l.name, s.id",
+                                                                      args)],
+            "timezone": zone, "mail_configured": notify.configured(notify.mail_config(con))}
+
+
+@route("POST", r"/schedules/preview", role="operator")
+def schedules_preview(con, req):
+    zone = org_tz(con)
+    mode, preset, expr, c = parse_schedule(req.json(), zone)
+    return {"cron": expr, "describe": cron.describe(mode, preset, expr), "timezone": zone,
+            "next": [cron.utc_iso(t) for t in c.upcoming(5, zone)]}
+
+
+def save_schedule(con, req, sid=None):
+    b = req.json()
+    zone = org_tz(con)
+    lst = con.execute("SELECT id, name FROM target_lists WHERE id=?", (b.get("list_id"),)).fetchone()
+    if not lst:
+        raise HTTPError(400, "Pick a target list.")
+    mode, preset, expr, c = parse_schedule(b, zone)
+    when = b.get("notify_when", "never")
+    if when not in notify.WHEN:
+        raise HTTPError(400, "Email setting must be never, always, changes or failure.")
+    try:
+        recipients = notify.clean_recipients(b.get("recipients") or [])
+    except ValueError as e:
+        raise HTTPError(400, str(e))
+    if when != "never" and not recipients:
+        raise HTTPError(400, "Add at least one email address, or set Email to 'Don't email'.")
+    name = (b.get("name") or "").strip()[:80] or cron.describe(mode, preset, expr)
+    enabled = 0 if b.get("enabled") is False else 1
+    nxt = cron.utc_iso(c.next_after(dt.datetime.now(dt.timezone.utc), zone)) if enabled else None
+    t = db.now()
+    vals = (name, lst["id"], expr, mode, json.dumps(preset) if preset else None, enabled, nxt, when,
+            json.dumps(recipients), t)
+    if sid:
+        con.execute("UPDATE schedules SET name=?, list_id=?, cron=?, mode=?, preset=?, enabled=?, next_run_at=?, "
+                    "notify_when=?, recipients=?, updated_at=? WHERE id=?", (*vals, sid))
+    else:
+        sid = con.execute("INSERT INTO schedules (name, list_id, cron, mode, preset, enabled, next_run_at, "
+                          "notify_when, recipients, updated_at, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (*vals, t, req.user["id"])).lastrowid
+    db.audit(con, "schedule.saved", req.user, f"schedule:{sid}",
+             {"name": name, "list": lst["name"], "cron": expr, "enabled": bool(enabled), "email": when,
+              "recipients": recipients}, req.ip)
+    warnings = []
+    if when != "never" and not notify.configured(notify.mail_config(con)):
+        warnings.append("Email isn't set up yet, so nothing will be sent until an admin configures it under "
+                        "Settings → Email.")
+    out = schedule_out(con.execute(SCHEDULE_SQL + " WHERE s.id=?", (sid,)).fetchone(), zone)
+    out["warnings"] = warnings
+    return out
+
+
+@route("POST", r"/schedules", role="operator")
+def schedules_create(con, req):
+    return save_schedule(con, req)
+
+
+@route("PUT", r"/schedules/(\d+)", role="operator")
+def schedules_update(con, req, sid):
+    if not con.execute("SELECT 1 FROM schedules WHERE id=?", (sid,)).fetchone():
+        raise HTTPError(404, "No such schedule.")
+    return save_schedule(con, req, sid)
+
+
+@route("DELETE", r"/schedules/(\d+)", role="operator")
+def schedules_delete(con, req, sid):
+    r = con.execute("SELECT name FROM schedules WHERE id=?", (sid,)).fetchone()
+    if not r:
+        raise HTTPError(404, "No such schedule.")
+    con.execute("DELETE FROM schedules WHERE id=?", (sid,))
+    db.audit(con, "schedule.deleted", req.user, f"schedule:{sid}", {"name": r["name"]}, req.ip)
+    return {"ok": True}
+
+
 # ----------------------------------------------------------------- dashboard
 def series(con, days):
     """Daily status counts per category, carrying each asset's latest status forward."""
@@ -487,7 +616,8 @@ def series(con, days):
     out = {c: {s: [] for s in STATUSES + ["pct"]} for c in CATEGORIES + ["all"]}
     for day, rs in by_day.items():
         for r in rs:
-            state[r["asset_id"]] = (r["category"], r["status"])
+            if r["status"] in STATUSES:
+                state[r["asset_id"]] = (r["category"], r["status"])
         if day < cutoff:
             continue
         labels.append(day)
@@ -498,7 +628,7 @@ def series(con, days):
         for c in counts:
             for s in STATUSES:
                 out[c][s].append(counts[c][s])
-            assessed = sum(counts[c][s] for s in ("ready", "partial", "not_ready"))
+            assessed = sum(counts[c][s] for s in STATUSES)
             out[c]["pct"].append(round(100 * counts[c]["ready"] / assessed, 1) if assessed else None)
     return {"labels": labels, "data": out}
 
@@ -525,9 +655,8 @@ def dashboard(con, req):
         if len(pair) == 2 and pair[0]["status"] != pair[1]["status"]:
             new, old = pair[0], pair[1]
             if "error" in (new["status"], old["status"]):
-                kind = "reachability"
-            else:
-                kind = "improved" if order[new["status"]] > order[old["status"]] else "regressed"
+                continue
+            kind = "improved" if order[new["status"]] > order[old["status"]] else "regressed"
             changes.append({"asset_id": aid, "name": names[aid][0], "category": names[aid][1], "from": old["status"],
                             "to": new["status"], "at": new["observed_at"], "kind": kind, "summary": new["summary"]})
     changes.sort(key=lambda c: c["at"], reverse=True)
@@ -557,8 +686,8 @@ def assets(con, req):
     sql = ("SELECT a.id, a.category, a.display_name, a.current_status, a.first_seen, a.last_seen, o.summary, "
            "o.software, o.issues_high, o.issues_low, o.pq_algorithms FROM assets a LEFT JOIN observations o "
            "ON o.id = a.current_observation_id" + (" WHERE " + " AND ".join(where) if where else "") +
-           " ORDER BY CASE a.current_status WHEN 'not_ready' THEN 0 WHEN 'partial' THEN 1 WHEN 'error' THEN 2 "
-           "ELSE 3 END, a.display_name LIMIT 5000")
+           " ORDER BY CASE a.current_status WHEN 'not_ready' THEN 0 WHEN 'partial' THEN 1 ELSE 2 END, "
+           "a.display_name LIMIT 5000")
     out = db.rows(con.execute(sql, args))
     for a in out:
         a["pq_algorithms"] = jload(a["pq_algorithms"], [])
@@ -590,7 +719,16 @@ def settings_get(con, req):
             "public_ack": db.get_setting(con, "public_ack", "0") == "1",
             "public_ack_by": db.get_setting(con, "public_ack_by", ""),
             "public_ack_at": db.get_setting(con, "public_ack_at", ""),
-            "allow_list": jload(db.get_setting(con, "allow_list", "[]"), [])}
+            "allow_list": jload(db.get_setting(con, "allow_list", "[]"), []),
+            "timezone": org_tz(con), "mail": mail_settings(con)}
+
+
+def mail_settings(con):
+    c = notify.mail_config(con)
+    return {"host": c["host"], "port": c["port"], "security": c["security"], "username": c["username"],
+            "password_set": bool(c["password"]), "from": c["from"], "from_name": c["from_name"],
+            "base_url": c["base_url"], "default_base_url": notify.base_url({**c, "base_url": ""}),
+            "configured": notify.configured(c)}
 
 
 @route("PUT", r"/settings", role="admin")
@@ -612,7 +750,77 @@ def settings_put(con, req):
                 raise HTTPError(400, f"Invalid allow-list entry: {e[:60]}")
         db.set_setting(con, "allow_list", json.dumps(entries))
         db.audit(con, "scope.allow_list_changed", req.user, detail={"entries": len(entries)}, ip=req.ip)
+    if "timezone" in b:
+        zone = str(b["timezone"] or "UTC")
+        if not re.match(r"^[A-Za-z0-9_+/-]{1,64}$", zone) or not cron.valid_tz(zone):
+            raise HTTPError(400, f"Unknown time zone: {zone[:64]}")
+        if zone != org_tz(con):
+            db.set_setting(con, "timezone", zone)
+            now = dt.datetime.now(dt.timezone.utc)
+            for r in con.execute("SELECT id, cron FROM schedules WHERE enabled=1").fetchall():
+                try:
+                    con.execute("UPDATE schedules SET next_run_at=? WHERE id=?",
+                                (cron.next_iso(r["cron"], zone, now), r["id"]))
+                except cron.CronError:
+                    pass
+            db.audit(con, "settings.timezone_changed", req.user, detail={"timezone": zone}, ip=req.ip)
+    if isinstance(b.get("mail"), dict):
+        save_mail(con, req, b["mail"])
     return settings_get(con, req)
+
+
+def save_mail(con, req, m):
+    host = str(m.get("host") or "").strip()
+    if host and not re.match(r"^[A-Za-z0-9.-]{1,253}$", host):
+        raise HTTPError(400, "Mail server: a host name such as smtp.gmail.com.")
+    try:
+        port = int(m.get("port") or 587)
+    except (TypeError, ValueError):
+        port = 0
+    if not 0 < port < 65536:
+        raise HTTPError(400, "Mail port must be 1-65535.")
+    security = m.get("security") or "starttls"
+    if security not in ("starttls", "ssl"):
+        raise HTTPError(400, "Security must be STARTTLS or SSL/TLS.")
+    sender = str(m.get("from") or "").strip()
+    if sender and not notify.EMAIL_RE.match(sender):
+        raise HTTPError(400, "From address isn't a valid email address.")
+    if host and not sender:
+        raise HTTPError(400, "Set the From address (for Gmail, the Gmail address you sign in with).")
+    base = str(m.get("base_url") or "").strip().rstrip("/")
+    if base and not re.match(r"^https?://[A-Za-z0-9.\[\]:-]+(/[A-Za-z0-9._~/-]*)?$", base):
+        raise HTTPError(400, "Workbench address must look like https://workbench.example.com")
+    db.set_setting(con, "mail_host", host)
+    db.set_setting(con, "mail_port", str(port))
+    db.set_setting(con, "mail_security", security)
+    db.set_setting(con, "mail_username", str(m.get("username") or "").strip()[:254])
+    db.set_setting(con, "mail_from", sender)
+    db.set_setting(con, "mail_from_name", str(m.get("from_name") or "PQC Workbench").strip()[:80])
+    db.set_setting(con, "base_url", base)
+    pw_change = None
+    if m.get("clear_password"):
+        db.set_setting(con, "mail_password", "")
+        pw_change = "cleared"
+    elif m.get("password"):
+        db.set_setting(con, "mail_password", str(m["password"])[:512])
+        pw_change = "set"
+    db.audit(con, "settings.mail_changed", req.user,
+             detail={"host": host, "port": port, "security": security, "from": sender,
+                     **({"password": pw_change} if pw_change else {})}, ip=req.ip)
+
+
+@route("POST", r"/settings/mail/test", role="admin")
+def mail_test(con, req):
+    b = req.json()
+    try:
+        notify.send_test(con, b.get("to") or "")
+    except ValueError as e:
+        raise HTTPError(400, str(e))
+    except notify.MailError as e:
+        db.audit(con, "notify.test_failed", req.user, detail={"to": b.get("to"), "error": str(e)[:300]}, ip=req.ip)
+        raise HTTPError(400, str(e))
+    db.audit(con, "notify.test_sent", req.user, detail={"to": b.get("to")}, ip=req.ip)
+    return {"ok": True}
 
 
 @route("GET", r"/audit", role="admin")

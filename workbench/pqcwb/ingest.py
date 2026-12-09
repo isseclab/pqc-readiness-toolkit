@@ -35,7 +35,7 @@ def asset_key(a):
 
 
 def ingest_file(con, path, run_id, observed_at=None):
-    """Returns (kind, n_observations, summary_counts)."""
+    """Returns (kind, n_assets_seen, summary_counts). No-response results are counted, not stored."""
     rpt = _report()
     kind, payload = rpt.load(path)
     if kind is None:
@@ -47,6 +47,10 @@ def ingest_file(con, path, run_id, observed_at=None):
     try:
         for a in assets:
             counts[a["status"]] = counts.get(a["status"], 0) + 1
+            if a["status"] == "error":
+                # No response (nothing at that address, port closed, filtered...). Not an asset: it's only
+                # counted in the run summary, and a known asset keeps its last real status.
+                continue
             key = asset_key(a)
             row = con.execute("SELECT id FROM assets WHERE category=? AND key=?", (a["category"], key)).fetchone()
             if row:
@@ -70,4 +74,4 @@ def ingest_file(con, path, run_id, observed_at=None):
     except Exception:
         con.execute("ROLLBACK")
         raise
-    return kind, len(assets), counts
+    return kind, sum(1 for a in assets if a["status"] != "error"), counts

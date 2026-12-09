@@ -5,19 +5,22 @@ Runs as the unprivileged scan account under the process supervisor. Every couple
   - starts queued runs (up to PQC_MAX_RUNS at a time) by launching the CLI scanners with argument
     lists (never a shell), after applying the scope guard to every target;
   - cancels runs the API marked as cancelled;
-  - ingests finished runs into assets/observations.
+  - ingests finished runs into assets/observations;
+  - queues runs for schedules that are due, and emails results of scheduled runs.
 The web tier never starts processes; it only inserts rows into `runs`.
 """
 import json
 import os
+import datetime as dt
 import signal
 import subprocess
 import sys
+import threading
 import time
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from pqcwb import config, db, ingest, scope, targets  # noqa: E402
+from pqcwb import config, cron, db, ingest, notify, scope, targets  # noqa: E402
 
 TICK = 2.0
 OPTION_RULES = {   # option -> (applies to scanners, CLI flag, type, min, max)
@@ -60,6 +63,50 @@ class Runner:
         self.con = db.connect()
         self.children = {}          # run_id -> (Popen, run_dir)
 
+    def after(self, run_id):
+        """A run reached a final state: email its results if it came from a schedule that asks for it."""
+        r = self.con.execute("SELECT schedule_id FROM runs WHERE id=?", (run_id,)).fetchone()
+        if not r or not r["schedule_id"]:
+            return
+
+        def work():
+            res = notify.notify_run(run_id)
+            if res:
+                log(f"run {run_id}: email {res[:160]}")
+        threading.Thread(target=work, daemon=True).start()
+
+    def fire_schedules(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        zone = db.get_setting(self.con, "timezone", "UTC") or "UTC"
+        if not cron.valid_tz(zone):
+            zone = "UTC"
+        for s in db.rows(self.con.execute(
+                "SELECT s.*, l.name AS list_name, l.scanner FROM schedules s JOIN target_lists l ON l.id = s.list_id "
+                "WHERE s.enabled=1 AND (s.next_run_at IS NULL OR s.next_run_at <= ?)", (cron.utc_iso(now),))):
+            try:
+                nxt = cron.next_iso(s["cron"], zone, now)
+            except cron.CronError as e:
+                log(f"schedule {s['id']}: disabled, invalid ({e})")
+                self.con.execute("UPDATE schedules SET enabled=0, next_run_at=NULL WHERE id=?", (s["id"],))
+                continue
+            if s["next_run_at"] is None:            # new or re-enabled: just work out the first firing
+                self.con.execute("UPDATE schedules SET next_run_at=? WHERE id=?", (nxt, s["id"]))
+                continue
+            label = s["name"] or f"#{s['id']}"
+            active = self.con.execute("SELECT id FROM runs WHERE list_id=? AND state IN ('queued','running')",
+                                      (s["list_id"],)).fetchone()
+            run_id = None
+            if active:
+                log(f"schedule {label}: skipped, run {active['id']} of this list is still going")
+            else:
+                run_id = self.con.execute(
+                    "INSERT INTO runs (kind, list_id, list_name, schedule_id, triggered_by, state, queued_at, options) "
+                    "VALUES (?,?,?,?,?,?,?,?)", (s["scanner"], s["list_id"], s["list_name"], s["id"],
+                                                 f"schedule:{label}", "queued", db.now(), "{}")).lastrowid
+                log(f"schedule {label}: queued run {run_id}")
+            self.con.execute("UPDATE schedules SET next_run_at=?, last_fired_at=?, last_run_id=COALESCE(?, last_run_id) "
+                             "WHERE id=?", (nxt, db.now(), run_id, s["id"]))
+
     def recover(self):
         n = self.con.execute("UPDATE runs SET state='failed', finished_at=?, error='interrupted by a restart' "
                              "WHERE state='running'", (db.now(),)).rowcount
@@ -95,6 +142,7 @@ class Runner:
                              "WHERE id=?", (db.now(), json.dumps({"skipped": len(skipped)}),
                                             "no targets in scope", run_id))
             log(f"run {run_id}: nothing in scope")
+            self.after(run_id)
             return
         cmd = [config.PYTHON, config.SCANNERS[scanner], tfile, "--json", os.path.join(run_dir, "result.json"),
                "-o", os.path.join(run_dir, "report.html"), "-q"] + option_args(scanner, options)
@@ -129,6 +177,7 @@ class Runner:
                                  (db.now(), code, json.dumps({**counts, "assets": n, "skipped": skipped}),
                                   version, run_id))
                 log(f"run {run_id}: done, {n} asset(s) {counts}")
+                self.after(run_id)
                 return
             except Exception as e:
                 err = f"ingest failed: {e}"
@@ -143,8 +192,10 @@ class Runner:
         self.con.execute("UPDATE runs SET state='failed', finished_at=?, exit_code=?, error=? WHERE id=?",
                          (db.now(), code, err, run_id))
         log(f"run {run_id}: failed ({err[:120]})")
+        self.after(run_id)
 
     def tick(self):
+        self.fire_schedules()
         # finished children
         for run_id, (p, run_dir) in list(self.children.items()):
             if p.poll() is not None:
@@ -171,6 +222,7 @@ class Runner:
                     traceback.print_exc()
                     self.con.execute("UPDATE runs SET state='failed', finished_at=?, error=? WHERE id=?",
                                      (db.now(), f"could not start: {e}", r["id"]))
+                    self.after(r["id"])
 
     def loop(self):
         self.recover()
