@@ -317,7 +317,7 @@ def save_list(con, req, list_id=None):
         raise HTTPError(400, "Add at least one target.")
     tags = [str(t).strip()[:40] for t in (b.get("tags") or []) if str(t).strip()][:20]
     options = {k: v for k, v in (b.get("options") or {}).items()
-               if k in ("workers", "timeout", "retries", "pq_only", "full", "no_weak", "no_ikev1")}
+               if k in ("workers", "timeout", "retries", "pq_only", "passive", "full", "no_weak", "no_ikev1")}
     dup = con.execute("SELECT id FROM target_lists WHERE name=? AND id != ?", (name, list_id or 0)).fetchone()
     if dup:
         raise HTTPError(409, "A list with that name exists.")
@@ -684,14 +684,32 @@ def assets(con, req):
         where.append("(a.display_name LIKE ? OR o.software LIKE ? OR o.summary LIKE ?)")
         args += [f"%{req.query['q']}%"] * 3
     sql = ("SELECT a.id, a.category, a.display_name, a.current_status, a.first_seen, a.last_seen, o.summary, "
-           "o.software, o.issues_high, o.issues_low, o.pq_algorithms FROM assets a LEFT JOIN observations o "
+           "o.software, o.issues_high, o.issues_low, o.pq_algorithms, "
+           "json_extract(o.detail, '$.identified.name') AS product FROM assets a LEFT JOIN observations o "
            "ON o.id = a.current_observation_id" + (" WHERE " + " AND ".join(where) if where else "") +
            " ORDER BY CASE a.current_status WHEN 'not_ready' THEN 0 WHEN 'partial' THEN 1 ELSE 2 END, "
            "a.display_name LIMIT 5000")
     out = db.rows(con.execute(sql, args))
+    counts = {}
     for a in out:
         a["pq_algorithms"] = jload(a["pq_algorithms"], [])
-    return {"assets": out}
+        if not a["product"]:
+            a["product"] = product_from_software(a["category"], a["software"] or "")
+        if a["product"]:
+            counts[a["product"]] = counts.get(a["product"], 0) + 1
+    if req.query.get("product"):
+        out = [a for a in out if a["product"] == req.query["product"]]
+    return {"assets": out, "products": [{"name": k, "count": v} for k, v in sorted(counts.items())]}
+
+
+def product_from_software(category, software):
+    """A product name for assets whose scanner doesn't identify one (SSH banners, IKE vendor IDs)."""
+    if category in ("ssh_server", "ssh_client"):
+        m = re.match(r"(OpenSSH|dropbear|libssh|PuTTY|WinSCP|Cisco|ROSSSH|AsyncSSH|paramiko|Go|JSCH)", software, re.I)
+        return m.group(1) if m else ""
+    if category == "ike_gateway" and software:
+        return software.split(",")[0].strip()[:40]
+    return ""
 
 
 @route("GET", r"/assets/(\d+)", role="viewer")

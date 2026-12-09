@@ -251,7 +251,7 @@ function runsTable(runs, title) {
 async function assetsView() {
   const q = new URLSearchParams(location.hash.split("?")[1] || "");
   const params = new URLSearchParams();
-  ["category", "status", "q"].forEach(k => q.get(k) && params.set(k, q.get(k)));
+  ["category", "status", "q", "product"].forEach(k => q.get(k) && params.set(k, q.get(k)));
   const d = await api("/assets?" + params.toString());
   const app = view(`<h1>Assets</h1><p class="sub">Everything the workbench has scanned or observed, with its current status.</p>
     <form id="filters" class="row">
@@ -259,12 +259,15 @@ async function assetsView() {
         `<option value="${k}" ${q.get("category") === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
       <select name="status"><option value="">Any status</option>${ASSET_STATUSES.map(k => [k, STATUS[k]]).map(([k, v]) =>
         `<option value="${k}" ${q.get("status") === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      <select name="product"><option value="">Any software</option>${d.products.map(p =>
+        `<option value="${esc(p.name)}" ${q.get("product") === p.name ? "selected" : ""}>${esc(p.name)} (${p.count})</option>`).join("")}</select>
       <input type="text" name="q" placeholder="Search name, software or key exchange…" value="${esc(q.get("q") || "")}">
       <button type="submit">Filter</button></form>
     <p class="small muted">${d.assets.length} asset(s)</p>
-    ${d.assets.length ? `<table><thead><tr><th>Status</th><th>Asset</th><th>Category</th><th>Key exchange</th><th>Other issues</th><th>Last seen</th></tr></thead><tbody>${d.assets.map(a =>
+    ${d.assets.length ? `<table><thead><tr><th>Status</th><th>Asset</th><th>Software</th><th>Category</th><th>Key exchange</th><th>Other issues</th><th>Last seen</th></tr></thead><tbody>${d.assets.map(a =>
       `<tr class="click" data-href="#/assets/${a.id}"><td>${badge(a.current_status)}</td>
-       <td><b>${esc(a.display_name)}</b><div class="small muted mono">${esc((a.software || "").slice(0, 80))}</div></td>
+       <td><b>${esc(a.display_name)}</b></td>
+       <td class="small">${a.product ? `<b>${esc(a.product)}</b>` : ""}${a.software && a.software !== a.product ? `<div class="muted">${esc(a.software.slice(0, 80))}</div>` : ""}</td>
        <td class="small">${esc(CATS[a.category] || a.category)}</td>
        <td class="mono small">${esc(a.summary || "")}${a.pq_algorithms.map(p => ` <span class="chip pq">${esc(p)}</span>`).join("")}</td>
        <td>${issues(a.issues_high, a.issues_low)}</td><td class="small">${when(a.last_seen)}</td></tr>`).join("")}</tbody></table>`
@@ -277,6 +280,14 @@ async function assetsView() {
     for (const [k, v] of new FormData(ev.target)) if (v) p.set(k, v);
     location.hash = "#/assets" + (p.toString() ? "?" + p : "");
   });
+}
+
+function fixCard(fx) {
+  return `<h2>How to fix</h2><div class="card fix"><ol class="tight">${(fx.steps || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+    ${fx.config ? `<div class="small muted">${esc(fx.config_where || "")}:</div><pre class="code">${esc(fx.config)}</pre>` : ""}
+    <div class="small muted">Check the result:</div><pre class="code">${esc(fx.verify || "")}</pre>
+    <div class="small muted">${esc(fx.verify_note || "")}</div>
+    ${(fx.caveats || []).length ? `<ul class="tight small muted">${fx.caveats.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}</div>`;
 }
 
 async function assetView(id) {
@@ -293,10 +304,12 @@ async function assetView(id) {
       `<span class="${esc(o.status)}" title="${esc(new Date(o.observed_at).toLocaleString())}: ${esc(STATUS[o.status])}"></span>`).join("")}</div>
       <div class="small muted">${timeline.length} observation(s), oldest on the left</div></div>
     <div class="grid2"><div><h2>Findings</h2><div class="card"><ul class="tight">${(det.findings || []).map(f => `<li>${esc(f)}</li>`).join("") || "<li class='muted'>None</li>"}</ul></div>
-      <h2>Recommended actions</h2><div class="card"><ul class="tight">${(det.recommendations || []).map(f => `<li>${esc(f)}</li>`).join("") || "<li class='muted'>None</li>"}</ul></div></div>
+      <h2>Recommended actions</h2><div class="card"><ul class="tight">${(det.recommendations || []).map(f => `<li>${esc(f)}</li>`).join("") || "<li class='muted'>None</li>"}</ul></div>
+      ${det.fix ? fixCard(det.fix) : ""}</div>
       <div><h2>Details</h2><div class="card"><dl class="kv">
         <dt>Key exchange</dt><dd class="mono">${esc(cur.summary || "")}</dd>
-        <dt>Software</dt><dd class="mono">${esc(cur.software || "—")}</dd>
+        <dt>Software</dt><dd>${esc(cur.software || "—")}${det.identified ? ` <span class="small muted">(${esc(det.identified.confidence || "")} confidence)</span>
+          <ul class="tight small muted">${(det.identified.evidence || []).map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}</dd>
         ${det.endpoint ? `<dt>Endpoint</dt><dd class="mono">${esc(det.endpoint)}</dd>` : ""}
         ${det.service ? `<dt>Protocol</dt><dd>${esc(det.service)}</dd>` : ""}
         ${det.tls_versions ? `<dt>TLS versions</dt><dd>${det.tls_versions.map(v => `<span class="chip">${esc(v)}</span>`).join("")}</dd>` : ""}
@@ -354,7 +367,10 @@ async function listEditView(id) {
         <h3>Options</h3><div class="row">
           <div class="field"><label>Parallel targets</label><input type="number" name="workers" min="1" max="128" value="${esc(o.workers || "")}" placeholder="default" ${ro ? "disabled" : ""}></div>
           <div class="field"><label>Timeout (s)</label><input type="number" name="timeout" min="1" max="60" step="0.5" value="${esc(o.timeout || "")}" placeholder="default" ${ro ? "disabled" : ""}></div></div>
-        <div id="opt-tls" class="field"><label class="check"><input type="checkbox" name="pq_only" ${o.pq_only ? "checked" : ""} ${ro ? "disabled" : ""}> PQ checks only (skip TLS versions, certificate and headers)</label></div>
+        <div id="opt-tls" class="field"><label class="check"><input type="checkbox" name="pq_only" ${o.pq_only ? "checked" : ""} ${ro ? "disabled" : ""}> PQ checks only (skip TLS versions, certificate and headers)</label>
+          <label class="check"><input type="checkbox" name="passive" ${o.passive ? "checked" : ""} ${ro ? "disabled" : ""}> Passive identification (no extra probes)</label>
+          <div class="help">Server software is identified from what the scan already sees. Unless this is ticked, it also
+            requests a page that doesn't exist (shows as a 404 in the server's log) and sends one extra handshake.</div></div>
         <div id="opt-ike" class="field"><label class="check"><input type="checkbox" name="full" ${o.full ? "checked" : ""} ${ro ? "disabled" : ""}> List every classical DH group (more probes)</label>
           <label class="check"><input type="checkbox" name="no_ikev1" ${o.no_ikev1 ? "checked" : ""} ${ro ? "disabled" : ""}> Skip the IKEv1 probe</label></div>
       </div><div>
@@ -381,7 +397,7 @@ async function listEditView(id) {
     const opts = {};
     if (f.get("workers")) opts.workers = Number(f.get("workers"));
     if (f.get("timeout")) opts.timeout = Number(f.get("timeout"));
-    ["pq_only", "full", "no_ikev1"].forEach(k => { if (f.get(k)) opts[k] = true; });
+    ["pq_only", "passive", "full", "no_ikev1"].forEach(k => { if (f.get(k)) opts[k] = true; });
     const body = { name: f.get("name"), scanner: $("[name=scanner]", app).value, description: f.get("description"),
       tags: (f.get("tags") || "").split(",").map(s => s.trim()).filter(Boolean), options: opts, targets_text: f.get("targets_text") };
     try {

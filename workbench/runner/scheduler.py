@@ -28,6 +28,7 @@ OPTION_RULES = {   # option -> (applies to scanners, CLI flag, type, min, max)
     "timeout": (("ssh", "tls", "ike"), "--timeout", float, 1, 60),
     "retries": (("ssh", "ike"), "--retries", int, 0, 5),
     "pq_only": (("tls",), "--pq-only", bool, None, None),
+    "passive": (("tls",), "--passive", bool, None, None),
     "full": (("ike",), "--full", bool, None, None),
     "no_weak": (("ike",), "--no-weak", bool, None, None),
     "no_ikev1": (("ike",), "--no-ikev1", bool, None, None),

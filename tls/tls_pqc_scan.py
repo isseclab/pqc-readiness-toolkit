@@ -15,7 +15,14 @@ requests on those connections. For each target it checks:
     SecP384r1MLKEM1024, pure ML-KEM, and the obsolete draft X25519Kyber768Draft00.
   - Protocol versions: TLS 1.3 (required for PQ), TLS 1.2, and legacy TLS 1.0/1.1.
   - The certificate (key type and size, signature algorithm, expiry, trust)
-    and the HTTP Server header, fetched with Python's ssl module.
+    and the HTTP response headers, fetched with Python's ssl module.
+  - What terminates TLS (web server, load balancer, CDN, mail or database server,
+    TLS library and OS where visible), with the evidence, and a fix guide for it:
+    what to upgrade, the config lines to set, and a command to check the result.
+    Unless --passive is given, identification also sends two extra probes per
+    target: a request for a page that doesn't exist (error pages often name the
+    product; it shows as a 404 in the server's log) and one TLS ClientHello
+    offering only x448/ffdhe groups (accepted by OpenSSL, not by most others).
 
 Besides HTTPS it speaks the STARTTLS step of SMTP (25/587), IMAP (143), POP3 (110),
 FTP (21), LDAP (389), PostgreSQL (5432), MySQL/MariaDB (3306), XMPP (5222) and RDP
@@ -36,6 +43,7 @@ Examples:
   python3 tls_pqc_scan.py 10.0.5.10 --sni intranet.example.com
   python3 tls_pqc_scan.py smtp://mail.example.com:587 imaps://mail.example.com ldap://dc01
   python3 tls_pqc_scan.py 10.0.5.0/28 --protocol rdp
+  python3 tls_pqc_scan.py sites.txt --passive        # no extra fingerprinting probes
 """
 
 import argparse
@@ -57,7 +65,7 @@ import time
 import urllib.parse
 import warnings
 
-VERSION = "1.0"
+VERSION = "1.1"
 
 # ------------------------------------------------------------- TLS constants
 GROUPS = {
@@ -586,25 +594,82 @@ def fetch_cert_and_server(host, port, sni, timeout, proto="https"):
                         if not chunk:
                             break
                         data += chunk
-                    for line in data.decode("latin-1").split("\r\n")[1:]:
-                        if line.lower().startswith("server:"):
-                            out["server_header"] = line.split(":", 1)[1].strip()[:120]
-                        if line.lower().startswith("strict-transport-security:"):
-                            out["hsts"] = line.split(":", 1)[1].strip()[:200]
+                    status, hdrs, cookies = parse_http_head(data)
+                    out["headers"], out["cookie_names"], out["http_status"] = hdrs, cookies, status
+                    if "server" in hdrs:
+                        out["server_header"] = hdrs["server"][:120]
+                    if "strict-transport-security" in hdrs:
+                        out["hsts"] = hdrs["strict-transport-security"][:200]
     except (ssl.SSLError, OSError, UnicodeError, NoTLS, ValueError) as e:
         if not out["cert"]:
             out["cert_error"] = f"{type(e).__name__}: {e}"
     return out
 
 
+def parse_http_head(data):
+    """Status code, headers (lower-case names, first value, truncated) and cookie names from a response head."""
+    head = data.split(b"\r\n\r\n", 1)[0].decode("latin-1")
+    lines = head.split("\r\n")
+    m = re.match(r"HTTP/\d(?:\.\d)?\s+(\d{3})", lines[0] if lines else "")
+    hdrs, cookies = {}, []
+    for line in lines[1:60]:
+        if ":" not in line:
+            continue
+        k, v = line.split(":", 1)
+        k, v = k.strip().lower(), v.strip()
+        if k == "set-cookie":
+            name = v.split("=", 1)[0].strip()
+            if name and len(cookies) < 20:
+                cookies.append(name[:60])
+            continue
+        if k not in hdrs and len(hdrs) < 40:
+            hdrs[k] = v[:200]
+    return (int(m.group(1)) if m else 0), hdrs, cookies
+
+
+def fetch_error_page(host, port, sni, timeout):
+    """Active probe: request a page that doesn't exist. Default error pages often name the server software."""
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    server_name = sni if sni and not _is_ip(sni) else None
+    path = f"/pqc-scan-{secrets.token_hex(6)}.html"
+    data = b""
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as raw:
+            with ctx.wrap_socket(raw, server_hostname=server_name) as s:
+                hosthdr = sni or host
+                if ":" in hosthdr and not hosthdr.startswith("["):
+                    hosthdr = f"[{hosthdr}]"
+                s.sendall(f"GET {path} HTTP/1.1\r\nHost: {hosthdr}\r\nUser-Agent: tls_pqc_scan/{VERSION}\r\n"
+                          f"Accept: text/html\r\nConnection: close\r\n\r\n".encode())
+                s.settimeout(timeout)
+                while len(data) < 65536:
+                    chunk = s.recv(8192)
+                    if not chunk:
+                        break
+                    data += chunk
+                    if b"\r\n\r\n" in data and len(data.split(b"\r\n\r\n", 1)[1]) >= 16384:
+                        break
+    except (ssl.SSLError, OSError, ValueError):
+        if not data:
+            return None
+    status, hdrs, _ = parse_http_head(data)
+    body = data.split(b"\r\n\r\n", 1)[1] if b"\r\n\r\n" in data else b""
+    if "chunked" in hdrs.get("transfer-encoding", "").lower():
+        body = re.sub(rb"(?m)^[0-9a-fA-F]+\r\n", b"", body)
+    return {"status": status, "server": hdrs.get("server", ""), "body": body[:16384].decode("utf-8", "replace").strip()}
+
+
 # ------------------------------------------------------------------- probe
 def scan(target):
     host, port, sni, label, timeout, hygiene = (target[k] for k in ("host", "port", "sni", "label", "timeout",
                                                                     "hygiene"))
+    active = target.get("active", True)
     proto = target.get("proto", "https")
     r = {"target": label, "host": host, "port": port, "sni": sni or "", "protocol": proto, "ip": "", "error": "",
          "no_tls": "", "browser_group": "", "browser_version": "", "browser_hrr": False, "pq_groups": [],
          "versions": {}, "cert": None, "trusted": None, "trust_error": "", "server_header": "", "hsts": "",
+         "headers": {}, "cookie_names": [], "legacy_groups": [], "fingerprint": "active" if active else "passive",
          "elapsed_ms": 0}
     start = time.monotonic()
     try:
@@ -620,7 +685,12 @@ def scan(target):
         c = fetch_cert_and_server(host, port, sni or (host if not _is_ip(host) else ""), timeout, proto)
         r.update(cert=c.get("cert"), trusted=c["trusted"], trust_error=c["trust_error"],
                  server_header=c["server_header"] or r["server_header"], hsts=c.get("hsts", ""),
-                 classical_negotiated=c["negotiated"], cert_error=c.get("cert_error", ""))
+                 classical_negotiated=c["negotiated"], cert_error=c.get("cert_error", ""),
+                 headers=c.get("headers", {}), cookie_names=c.get("cookie_names", []))
+        if active and proto in HTTP_LIKE:
+            page = fetch_error_page(host, port, sni or (host if not _is_ip(host) else ""), timeout)
+            if page:
+                r["error_page"] = page
 
     # 1. Browser-like: X25519MLKEM768 + X25519 key shares, TLS 1.3 and 1.2
     b = hello(groups=[0x11ec, 0x001d, 0x0017, 0x0018], key_shares=[0x11ec, 0x001d], versions=(0x0304, 0x0303))
@@ -672,7 +742,13 @@ def scan(target):
             if not remaining:
                 break
 
-    # 3. Protocol versions, certificate, banner / Server header
+    # 3. Fingerprint probe: x448/ffdhe groups only (OpenSSL and Java accept them; BoringSSL, Go, Schannel don't)
+    if active and r["versions"]["TLS 1.3"]:
+        p = hello(groups=[0x001e, 0x0100, 0x0101], key_shares=[], versions=(0x0304,))
+        if p["kind"] == "hello" and p.get("group") in (0x001e, 0x0100, 0x0101):
+            r["legacy_groups"].append(gname(p["group"]))
+
+    # 4. Protocol versions, certificate, banner / Server header
     if hygiene:
         for v in (0x0303, 0x0302, 0x0301):
             p = hello(groups=[0x001d, 0x0017, 0x0018], versions=(v,), legacy_version=v,
@@ -686,6 +762,9 @@ def scan(target):
 # --------------------------------------------------------------- assessment
 def assess(r, start):
     r["elapsed_ms"] = int((time.monotonic() - start) * 1000)
+    r["software"] = identify(r) if not r.get("error") else {}
+    if r.get("error_page"):
+        r["error_page"]["body"] = r["error_page"]["body"][:600]      # keep the report and JSON small
     findings, recs, issues = [], [], []
     if r["error"]:
         r.update(status="error", findings=[r["error"]], recommendations=[
@@ -707,12 +786,10 @@ def assess(r, start):
     draft = [g for g in r["pq_groups"] if g in ("X25519Kyber768Draft00", "SecP256r1Kyber768Draft00")]
     bg = r["browser_group"]
     tls13 = r["versions"].get("TLS 1.3")
-    sw = r.get("server_header", "")
 
     if not tls13:
         r["status"] = "not_ready"
         findings.append("TLS 1.3 not supported. Post-quantum key exchange requires TLS 1.3.")
-        recs.append("Enable TLS 1.3 on this server or load balancer first, then enable X25519MLKEM768.")
     elif bg in GROUPS.values() and bg in [gname(g) for g in MLKEM_GROUPS]:
         r["status"] = "ready"
         findings.append(f"{who.capitalize()} negotiates {bg} (hybrid ML-KEM)"
@@ -721,19 +798,17 @@ def assess(r, start):
         r["status"] = "partial"
         findings.append(f"Supports {', '.join(mlkem)}, but {who} offering X25519MLKEM768 and X25519 gets "
                         f"classical {bg or '?'}. The server prefers classical groups.")
-        recs.append("Put X25519MLKEM768 first in the server's group/curve preference list "
-                    "(e.g. nginx: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;).")
     elif draft:
         r["status"] = "partial"
         findings.append(f"Only supports the pre-standard {', '.join(draft)}, which current clients no longer "
                         "send. Clients get classical key exchange.")
-        recs.append("Upgrade the TLS stack to one with X25519MLKEM768 (the final standard codepoint).")
     else:
         r["status"] = "not_ready"
         findings.append(f"No post-quantum key exchange. {who.capitalize()} negotiates classical {bg or '?'}.")
 
-    if r["status"] in ("not_ready",) and tls13:
-        recs.append(stack_advice(sw, r.get("protocol", "https")))
+    r["fix"] = fix_plan(r, r["software"])
+    if r["fix"]:
+        recs.append(r["fix"]["summary"])
     if r.get("browser_note"):
         findings.append(r["browser_note"])
         recs.append("Something in front of this server rejects ClientHellos carrying a large PQ key share. "
@@ -784,48 +859,474 @@ def assess(r, start):
     return r
 
 
-def stack_advice(server_header, proto="https"):
-    s = (server_header or "").lower()
-    mode = PROTOCOLS.get(proto, (0, "tls"))[1]
-    openssl_note = ("It uses the system TLS library (usually OpenSSL): run it on OpenSSL 3.5+ and make sure its "
-                    "curve/group setting includes X25519MLKEM768, or is left at the library default.")
-    if "postfix" in s:
-        return "Postfix: " + openssl_note + " In Postfix the setting is tls_eecdh_auto_curves."
-    if "exim" in s:
-        return "Exim: " + openssl_note + " In Exim the setting is tls_eccurve."
-    if "dovecot" in s:
-        return "Dovecot: " + openssl_note + " In Dovecot the setting is ssl_curve_list."
-    if "microsoft esmtp" in s or "microsoft exchange" in s or mode == "rdp":
-        return ("Windows (Exchange/RDP) uses Schannel: hybrid ML-KEM depends on Windows support, so check "
-                "Microsoft's current guidance. For RDP, a PQ-capable gateway can protect sessions in the meantime.")
-    if mode == "postgres":
-        return "PostgreSQL: " + openssl_note + " In PostgreSQL the setting is ssl_ecdh_curve (newer releases also have ssl_groups)."
-    if mode == "mysql":
-        return "MySQL/MariaDB: " + openssl_note + " Check the server's TLS group/curve options for your version."
-    if mode == "ldap":
-        return "LDAP (OpenLDAP/AD): " + openssl_note + " Active Directory uses Schannel: check Microsoft's guidance."
-    if mode in ("smtp", "imap", "pop3", "ftp", "xmpp") or proto in ("smtps", "imaps", "pop3s", "ftps", "ldaps"):
-        return "This service: " + openssl_note
-    if "nginx" in s or "openresty" in s:
-        return ("nginx: build or install against OpenSSL 3.5+ (or a TLS library with ML-KEM), then set "
-                "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;")
-    if "apache" in s or "httpd" in s:
-        return ("Apache httpd: use mod_ssl linked against OpenSSL 3.5+, then set "
-                "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:prime256v1:secp384r1")
-    if "microsoft-iis" in s or "microsoft-httpapi" in s:
-        return ("IIS/HTTP.sys uses Windows Schannel: hybrid ML-KEM TLS depends on Windows/Schannel support, so check "
-                "Microsoft's current guidance, or put a PQ-capable reverse proxy or CDN in front.")
-    if "cloudflare" in s:
-        return "Cloudflare supports X25519MLKEM768 at the edge: check that it isn't disabled for this zone."
-    if any(x in s for x in ("awselb", "cloudfront", "amazon")):
-        return "AWS load balancer/CDN: choose a TLS security policy that includes post-quantum (ML-KEM) key exchange."
-    if "envoy" in s or "istio" in s:
-        return "Envoy: use a build whose BoringSSL supports X25519MLKEM768 and add it to ecdh_curves."
-    if re.search(r"\b(caddy|traefik)\b", s):
-        return "Go-based servers (Caddy, Traefik...) get X25519MLKEM768 by default from Go 1.24: upgrade the build."
-    return ("Upgrade the TLS terminator (web server, load balancer, CDN or WAF) to a version with hybrid ML-KEM "
-            "(X25519MLKEM768), e.g. OpenSSL 3.5+, BoringSSL/AWS-LC, Go 1.24+, Java with ML-KEM TLS support, "
-            "and enable it.")
+# ------------------------------------------------------------ fingerprinting
+# What answers on this address, from evidence the scan already has (banner, HTTP headers, certificate) plus,
+# unless --passive, two extra probes: a request for a page that doesn't exist (default error pages often name the
+# product) and one TLS 1.3 ClientHello offering only x448/ffdhe groups (OpenSSL and Java accept those; BoringSSL,
+# AWS-LC, Go, Schannel and rustls don't).
+PRODUCTS = {
+    # id: (display name, kind, TLS library family, fix guide)
+    "apache": ("Apache httpd", "web server", "openssl", "apache"),
+    "nginx": ("nginx", "web server", "openssl", "nginx"),
+    "openresty": ("OpenResty (nginx)", "web server", "openssl", "nginx"),
+    "tengine": ("Tengine (nginx)", "web server", "openssl", "nginx"),
+    "haproxy": ("HAProxy", "load balancer", "openssl", "haproxy"),
+    "iis": ("Microsoft IIS", "web server", "schannel", "windows"),
+    "httpsys": ("Windows HTTP.sys", "web server", "schannel", "windows"),
+    "exchange": ("Microsoft Exchange", "mail server", "schannel", "windows"),
+    "rdp": ("Windows Remote Desktop", "remote access", "schannel", "windows"),
+    "msftp": ("Microsoft FTP Service (IIS)", "file transfer", "schannel", "windows"),
+    "litespeed": ("LiteSpeed", "web server", "boringssl", "vendor"),
+    "caddy": ("Caddy", "web server", "go", "caddy"),
+    "traefik": ("Traefik", "reverse proxy", "go", "traefik"),
+    "go": ("Go-based server (e.g. Traefik, Caddy or a Go program)", "web server", "go", "go"),
+    "envoy": ("Envoy", "proxy", "boringssl", "envoy"),
+    "tomcat": ("Apache Tomcat", "application server", "java", "java"),
+    "jetty": ("Eclipse Jetty", "application server", "java", "java"),
+    "javaapp": ("Java application server", "application server", "java", "java"),
+    "kestrel": ("ASP.NET Core Kestrel", "application server", "os", "kestrel"),
+    "cloudflare": ("Cloudflare", "CDN", "vendor", "cloudflare"),
+    "cloudfront": ("Amazon CloudFront", "CDN", "vendor", "cloudfront"),
+    "aws_elb": ("AWS Elastic Load Balancer", "load balancer", "vendor", "aws_elb"),
+    "akamai": ("Akamai", "CDN", "vendor", "akamai"),
+    "fastly": ("Fastly", "CDN", "vendor", "fastly"),
+    "azure_fd": ("Azure Front Door", "CDN", "vendor", "azure_fd"),
+    "azure_appgw": ("Azure Application Gateway", "load balancer", "vendor", "vendor"),
+    "azure_app": ("Azure App Service", "hosting platform", "vendor", "azure_app"),
+    "google_lb": ("Google Cloud load balancer", "load balancer", "vendor", "google_lb"),
+    "f5": ("F5 BIG-IP", "load balancer", "vendor", "f5"),
+    "netscaler": ("Citrix NetScaler", "load balancer", "vendor", "vendor"),
+    "imperva": ("Imperva", "WAF/CDN", "vendor", "vendor"),
+    "sucuri": ("Sucuri", "WAF/CDN", "vendor", "vendor"),
+    "vercel": ("Vercel", "hosting platform", "vendor", "vendor"),
+    "netlify": ("Netlify", "hosting platform", "vendor", "vendor"),
+    "github": ("GitHub Pages", "hosting platform", "vendor", "vendor"),
+    "postfix": ("Postfix", "mail server", "openssl", "postfix"),
+    "exim": ("Exim", "mail server", "openssl", "exim"),
+    "sendmail": ("Sendmail", "mail server", "openssl", "openssl"),
+    "dovecot": ("Dovecot", "mail server", "openssl", "dovecot"),
+    "cyrus": ("Cyrus IMAP", "mail server", "openssl", "openssl"),
+    "courier": ("Courier", "mail server", "openssl", "openssl"),
+    "vsftpd": ("vsftpd", "file transfer", "openssl", "openssl"),
+    "proftpd": ("ProFTPD", "file transfer", "openssl", "openssl"),
+    "pureftpd": ("Pure-FTPd", "file transfer", "openssl", "openssl"),
+    "filezilla": ("FileZilla Server", "file transfer", "openssl", "openssl"),
+    "postgres": ("PostgreSQL", "database", "openssl", "postgres"),
+    "mysql": ("MySQL", "database", "openssl", "mysql"),
+    "mariadb": ("MariaDB", "database", "openssl", "mysql"),
+    "ldap": ("LDAP directory", "directory", "unknown", "ldap"),
+}
+FRONT_KINDS = ("CDN", "load balancer", "WAF/CDN", "hosting platform")
+
+# Server header / banner patterns: (product, regex with optional version group)
+SERVER_RULES = [
+    ("cloudflare", r"\bcloudflare\b"), ("cloudfront", r"\bcloudfront\b"), ("aws_elb", r"\bawselb(?:/([\d.]+))?"),
+    ("akamai", r"\bakamai(?:ghost|netstorage)\b"), ("azure_appgw", r"microsoft-azure-application-gateway(?:/(\S+))?"),
+    ("google_lb", r"^(?:google frontend|gws|gse|esf)\b"), ("f5", r"\bbig-?ip\b"), ("netlify", r"\bnetlify\b"),
+    ("vercel", r"\bvercel\b"), ("github", r"^github\.com$"), ("sucuri", r"sucuri/cloudproxy"),
+    ("openresty", r"\bopenresty(?:/([\d.]+))?"), ("tengine", r"\btengine(?:/([\d.]+))?"),
+    ("nginx", r"\bnginx(?:/([\d.]+))?"), ("apache", r"\bapache(?:/(\d[\d.]*))?(?!-coyote)(?![\w-])"),
+    ("tomcat", r"apache-coyote|apache tomcat(?:/([\d.]+))?"), ("iis", r"microsoft-iis(?:/([\d.]+))?"),
+    ("httpsys", r"microsoft-httpapi(?:/([\d.]+))?"), ("litespeed", r"\b(?:open)?litespeed\b"),
+    ("caddy", r"\bcaddy\b"), ("envoy", r"\b(?:istio-)?envoy\b"), ("haproxy", r"\bhaproxy\b"),
+    ("jetty", r"\bjetty(?:\(([\d.]+)|/([\d.]+))?"), ("kestrel", r"\bkestrel\b"),
+    ("javaapp", r"\b(?:wildfly|jboss|weblogic|websphere|glassfish|payara)\b"),
+    # mail / ftp banners
+    ("exchange", r"microsoft esmtp mail service|microsoft exchange"), ("postfix", r"\bpostfix\b"),
+    ("exim", r"\bexim(?:\s+([\d.]+))?"), ("sendmail", r"\bsendmail(?:\s+([\d.]+))?"), ("dovecot", r"\bdovecot\b"),
+    ("cyrus", r"\bcyrus\b"), ("courier", r"\bcourier\b"), ("vsftpd", r"\bvsftpd(?:\s+([\d.]+))?"),
+    ("proftpd", r"\bproftpd(?:\s+([\d.]+))?"), ("pureftpd", r"pure-?ftpd"), ("filezilla", r"filezilla server(?:\s+([\d.]+))?"),
+    ("msftp", r"microsoft ftp service"), ("mariadb", r"mysql protocol, server (?:5\.5\.5-)?([\d.]+)-mariadb"),
+    ("mysql", r"mysql protocol, server ([\d.]+)"), ("rdp", r"^rdp:"),
+]
+OS_RULES = [("Ubuntu", r"\(ubuntu\)|ubuntu"), ("Debian", r"\(debian\)|debian"), ("Red Hat Enterprise Linux", r"red hat"),
+            ("Rocky Linux", r"rocky"), ("AlmaLinux", r"almalinux"), ("CentOS", r"centos"), ("Fedora", r"fedora"),
+            ("Windows", r"\(win(?:32|64)\)|microsoft")]
+# Distribution packages whose version identifies the release (conservative; used only as a hint)
+DISTRO_HINTS = {("Ubuntu", "apache", "2.4.52"): "22.04", ("Ubuntu", "apache", "2.4.58"): "24.04",
+                ("Ubuntu", "nginx", "1.18.0"): "20.04 or 22.04", ("Ubuntu", "nginx", "1.24.0"): "24.04",
+                ("Debian", "nginx", "1.22.1"): "12", ("Red Hat Enterprise Linux", "apache", "2.4.37"): "8"}
+DISTRO_OPENSSL = {("Ubuntu", "20.04 or 22.04"): "1.1.1 or 3.0", ("Ubuntu", "20.04"): "1.1.1", ("Ubuntu", "22.04"): "3.0",
+                  ("Ubuntu", "24.04"): "3.0", ("Ubuntu", "26.04"): "3.5", ("Debian", "11"): "1.1.1",
+                  ("Debian", "12"): "3.0", ("Debian", "13"): "3.5", ("Red Hat Enterprise Linux", "8"): "1.1.1"}
+# Package version strings in banners that name the release, e.g. 10.11.14-MariaDB-0ubuntu0.24.04.1, 1:2.3.19-deb12u1
+RELEASE_RULES = [("Ubuntu", r"ubuntu\d*[.~](2\d\.04)"), ("Debian", r"deb(1[0-9])u\d")]
+# Response headers and cookies that reveal a CDN, load balancer or platform in front
+HEADER_RULES = [
+    ("cloudflare", "cf-ray", None), ("cloudfront", "x-amz-cf-id", None), ("cloudfront", "via", r"cloudfront"),
+    ("azure_fd", "x-azure-ref", None), ("akamai", "akamai-grn", None), ("akamai", "x-akamai-transformed", None),
+    ("fastly", "x-served-by", r"\bcache-[a-z]"), ("fastly", "x-fastly-request-id", None),
+    ("imperva", "x-iinfo", None), ("imperva", "x-cdn", r"imperva|incapsula"), ("sucuri", "x-sucuri-id", None),
+    ("google_lb", "via", r"\b1\.1 google\b"), ("vercel", "x-vercel-id", None), ("netlify", "x-nf-request-id", None),
+    ("github", "x-github-request-id", None),
+]
+COOKIE_RULES = [("aws_elb", r"^AWSALB(?:CORS)?$"), ("f5", r"^BIGipServer"), ("netscaler", r"^NSC_"),
+                ("azure_app", r"^ARRAffinity(?:SameSite)?$"), ("imperva", r"^(?:visid_incap|incap_ses)_")]
+POWERED_RULES = [("iis", r"asp\.net"), ("javaapp", r"servlet|jsp|jboss|wildfly"), ("kestrel", r"^asp\.net core")]
+ERROR_PAGE_RULES = [
+    ("apache", r"<address>apache(?:/(\d[\d.]*))?[^<]*server at"), ("nginx", r"<center>nginx(?:/([\d.]+))?</center>"),
+    ("openresty", r"<center>openresty(?:/([\d.]+))?</center>"), ("tomcat", r"apache tomcat(?:/([\d.]+))?"),
+    ("iis", r"iis (?:\d+\.\d+ )?detailed error|http error 404\.0|microsoft-iis|<title>iis"),
+    ("httpsys", r"<h2>not found</h2>\s*<hr><p>http error 404\. the requested resource is not found"),
+    ("jetty", r"powered by jetty"), ("litespeed", r"litespeed"), ("cloudfront", r"generated by cloudfront"),
+    ("akamai", r"reference&#32;&#35;|akamaighost"), ("envoy", r"^no healthy upstream$"), ("cloudflare", r"cloudflare"),
+    ("go", r"^404 page not found\s*$"), ("javaapp", r"wildfly|jboss|weblogic|websphere|glassfish"),
+]
+
+
+def _match(rules, text):
+    for pid, rx in rules:
+        m = re.search(rx, text, re.I)
+        if m:
+            return pid, next((g for g in m.groups() if g), "") if m.groups() else ""
+    return None, ""
+
+
+def identify(r):
+    """Work out what terminates TLS here. Returns a dict with the product, versions, front device and evidence."""
+    banner = r.get("server_header", "") or ""
+    headers = r.get("headers") or {}
+    proto = r.get("protocol", "https")
+    ev, cands = [], []          # cands: (product, version, weight, evidence)
+
+    pid, ver = _match(SERVER_RULES, banner)
+    if pid:
+        src = "Server header" if proto in HTTP_LIKE else "service banner"
+        cands.append((pid, ver, 3, f"{src}: {banner[:100]}"))
+    for hp, name, rx in HEADER_RULES:
+        val = headers.get(name)
+        if val is not None and (rx is None or re.search(rx, val, re.I)):
+            cands.append((hp, "", 3, f"{name} response header"))
+    for name in r.get("cookie_names", []):
+        cp, _ = _match(COOKIE_RULES, name)
+        if cp:
+            cands.append((cp, "", 2, f"{name} cookie"))
+    xpb = headers.get("x-powered-by", "")
+    if xpb:
+        xp, _ = _match(POWERED_RULES, xpb)
+        if xp:
+            cands.append((xp, "", 1, f"X-Powered-By: {xpb[:60]}"))
+    page = r.get("error_page") or {}
+    if page.get("body") or page.get("server"):
+        if page.get("server") and page["server"] != banner:
+            sp, sv = _match(SERVER_RULES, page["server"])
+            if sp:
+                cands.append((sp, sv, 3, f"Server header on error page: {page['server'][:80]}"))
+        ep, ev_ver = _match(ERROR_PAGE_RULES, (page.get("body") or "")[:16384])
+        if ep:
+            cands.append((ep, ev_ver, 2, f"the default {page.get('status', '404')} error page names it"))
+    issuer = ((r.get("cert") or {}).get("issuer") or "").lower()
+    if issuer.startswith("amazon") or issuer == "amazon":
+        cands.append(("aws_elb", "", 1, "certificate issued by Amazon (AWS Certificate Manager)"))
+    elif "microsoft azure" in issuer:
+        cands.append(("azure_app", "", 1, "certificate issued by a Microsoft Azure CA"))
+    if proto == "rdp" or banner.lower().startswith("rdp:"):
+        cands.append(("rdp", "", 3, "Remote Desktop protocol"))
+    elif proto in ("postgres", "postgresql"):
+        cands.append(("postgres", "", 3, "PostgreSQL protocol"))
+    elif proto == "ldap" or proto == "ldaps":
+        cands.append(("ldap", "", 1, "LDAP protocol"))
+
+    if not cands:
+        out = {"id": "", "name": "", "kind": "", "version": "", "label": "", "evidence": [], "confidence": "none"}
+    else:
+        # The device in front (CDN / LB / platform) terminates TLS; anything else seen is the origin behind it.
+        fronts = [c for c in cands if PRODUCTS[c[0]][1] in FRONT_KINDS]
+        others = [c for c in cands if PRODUCTS[c[0]][1] not in FRONT_KINDS]
+        best = max(fronts or others, key=lambda c: c[2])
+        same = [c for c in cands if c[0] == best[0]]
+        version = next((c[1] for c in same if c[1]), "")
+        weight = sum(c[2] for c in same)
+        name, kind, lib, guide = PRODUCTS[best[0]]
+        out = {"id": best[0], "name": name, "kind": kind, "version": version, "guide": guide,
+               "tls_library": {"openssl": "OpenSSL", "schannel": "Windows Schannel", "go": "Go crypto/tls",
+                               "java": "Java (JSSE)", "boringssl": "BoringSSL"}.get(lib, ""),
+               "evidence": [c[3] for c in same], "confidence": "high" if weight >= 3 else "medium" if weight >= 2 else "low"}
+        if fronts and others:
+            origin = max(others, key=lambda c: c[2])
+            if origin[0] != best[0]:
+                oname = PRODUCTS[origin[0]][0]
+                out["origin"] = oname + (f" {origin[1]}" if origin[1] else "")
+                out["evidence"].append(f"behind it: {oname} ({origin[3]})")
+    # TLS library version and OS from the banner (Apache with ServerTokens Full shows OpenSSL/x.y.z)
+    m = re.search(r"openssl/(\d+\.\d+\.\d+\w*)", banner, re.I)
+    if m:
+        out["tls_library"], out["tls_library_version"] = "OpenSSL", m.group(1)
+    osname, _ = _match(OS_RULES, banner)
+    if osname and out.get("id") not in ("exchange", "iis", "httpsys", "msftp", "rdp"):
+        out["os"] = osname
+        rel = DISTRO_HINTS.get((osname, out.get("id"), out.get("version")))
+        rosname, rrel = _match(RELEASE_RULES, banner)
+        if not rel and rosname == osname and rrel:
+            rel = rrel
+            out["evidence"].append(f"the version string names {osname} {rrel}")
+        if rel:
+            out["os_release"] = rel
+            if not rrel:
+                out["evidence"].append(f"{out['name']} {out['version']} is the {osname} {rel} package")
+            if not out.get("tls_library_version") and (osname, rel) in DISTRO_OPENSSL:
+                out["tls_library"] = "OpenSSL"
+                out["tls_library_version_hint"] = DISTRO_OPENSSL[(osname, rel)]
+    if out.get("id") in ("iis", "httpsys", "exchange", "msftp", "rdp"):
+        out["os"] = "Windows"
+        if r.get("versions", {}).get("TLS 1.3"):
+            out["os_release"] = "Server 2022 or later"
+            out["evidence"].append("TLS 1.3 is enabled, which Windows Server only has from 2022")
+        elif r.get("versions", {}).get("TLS 1.3") is False:
+            out["os_release"] = "Server 2019 or earlier, or TLS 1.3 turned off"
+    # x448/ffdhe probe: only a positive answer means something
+    if r.get("legacy_groups"):
+        out["evidence"].append(f"accepts {', '.join(r['legacy_groups'])} in TLS 1.3, typical of OpenSSL (or Java)")
+        if not out.get("tls_library"):
+            out["tls_library"] = "OpenSSL (likely)"
+        if not out.get("id"):
+            out.update(id="openssl_generic", name="OpenSSL-based server", kind="server", guide="openssl",
+                       confidence="low")
+    if out.get("id"):
+        parts = [out["name"] + (f" {out['version']}" if out.get("version") else "")]
+        if out.get("tls_library_version"):
+            parts.append(f"OpenSSL {out['tls_library_version']}")
+        if out.get("os"):
+            parts.append(out["os"] + (f" {out['os_release']}" if out.get("os_release") and out["os"] != "Windows" else ""))
+        out["label"] = parts[0] + (f" ({', '.join(parts[1:])})" if len(parts) > 1 else "")
+        if out.get("origin"):
+            out["label"] += f" → {out['origin']}"
+    return out
+
+
+def _vtuple(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:3]) if v else ()
+
+
+# ------------------------------------------------------------------ fixes
+def verify_cmd(r):
+    st = {"smtp": "smtp", "imap": "imap", "pop3": "pop3", "ftp": "ftp", "ldap": "ldap", "postgres": "postgres",
+          "mysql": "mysql", "xmpp": "xmpp"}.get(PROTOCOLS.get(r.get("protocol", "https"), (0, "tls"))[1])
+    host = r.get("host", "")
+    hp = f"[{host}]:{r['port']}" if ":" in host else f"{host}:{r['port']}"
+    sni = r.get("sni") or ("" if _is_ip(host) else host)
+    cmd = f"openssl s_client -connect {hp}" + (f" -servername {sni}" if sni else "") + \
+        (f" -starttls {st}" if st else "") + " -groups X25519MLKEM768 -brief </dev/null"
+    return cmd
+
+
+OPENSSL_UPGRADE = {
+    "Ubuntu": "Ubuntu 24.04 and older ship OpenSSL 3.0, which has no ML-KEM. Ubuntu 26.04 LTS ships OpenSSL 3.5.",
+    "Debian": "Debian 12 ships OpenSSL 3.0, which has no ML-KEM. Debian 13 (trixie) ships OpenSSL 3.5.",
+    "Red Hat Enterprise Linux": "RHEL 10.1 and later use hybrid ML-KEM by default. On RHEL 9.7 and later you can "
+                                "turn it on with: update-crypto-policies --set DEFAULT:PQ",
+    "Rocky Linux": "Rocky/Alma 10.1 and later use hybrid ML-KEM by default; on 9.7 and later run: "
+                   "update-crypto-policies --set DEFAULT:PQ",
+    "AlmaLinux": "Alma/Rocky 10.1 and later use hybrid ML-KEM by default; on 9.7 and later run: "
+                 "update-crypto-policies --set DEFAULT:PQ",
+    "CentOS": "CentOS 7/8 are end of life and their OpenSSL has no ML-KEM: move to a current RHEL-family release.",
+}
+GROUPS_LINE = "X25519MLKEM768:X25519:prime256v1:secp384r1"
+CHECK_LIB = {"nginx": "`nginx -V`", "apache": "`apache2ctl -V` or `httpd -V`, or ServerTokens Full in the Server header",
+             "haproxy": "`haproxy -vv`", "postfix": "`ldd $(postconf -h daemon_directory)/smtpd | grep -i ssl`",
+             "dovecot": "`dovecot --build-options`", "exim": "`exim -bV`",
+             "postgres": "`ldd $(command -v postgres) | grep -i ssl`",
+             "mysql": "SHOW STATUS LIKE 'Tls_library_version'"}
+CONFIG = {
+    "nginx": ("nginx.conf (http or server block)",
+              "# Simplest: delete any ssl_ecdh_curve line - the default 'auto' uses OpenSSL 3.5's list,\n"
+              "# which already prefers X25519MLKEM768. To pin the list explicitly:\n"
+              f"ssl_protocols TLSv1.2 TLSv1.3;\nssl_ecdh_curve {GROUPS_LINE};",
+              "nginx refuses to start if ssl_ecdh_curve names X25519MLKEM768 but nginx is linked against OpenSSL "
+              "older than 3.5. Check with `nginx -V` first, and run `nginx -t` before reloading."),
+    "apache": ("ssl.conf or the VirtualHost (mod_ssl)",
+               "# Simplest: remove any SSLOpenSSLConfCmd Curves/Groups line so OpenSSL 3.5's default list applies.\n"
+               f"# To pin the list explicitly:\nSSLProtocol -all +TLSv1.2 +TLSv1.3\nSSLOpenSSLConfCmd Groups {GROUPS_LINE}",
+               "Check which OpenSSL mod_ssl uses with `httpd -V` / `apache2ctl -V` and the error log at start-up; "
+               "run `apachectl configtest` before reloading."),
+    "haproxy": ("haproxy.cfg, global section",
+                "global\n    ssl-default-bind-curves X25519MLKEM768:X25519:P-256",
+                "Needs HAProxy linked against OpenSSL 3.5+ or AWS-LC (HAProxy Community 3.3+ and Enterprise 3.2+ "
+                "ship with AWS-LC). `haproxy -vv` shows the library."),
+    "postfix": ("main.cf",
+                "# Postfix 3.11+ built against OpenSSL 3.5 already prefers it. For older Postfix:\n"
+                "tls_eecdh_auto_curves = X25519MLKEM768 X25519 prime256v1 secp384r1",
+                "Run `postconf -d tls_eecdh_auto_curves` to see the default, `postfix reload` to apply."),
+    "dovecot": ("dovecot.conf / conf.d/10-ssl.conf",
+                "# Leave ssl_curve_list empty to use OpenSSL 3.5's default list, or set:\n"
+                f"ssl_curve_list = {GROUPS_LINE}",
+                "Check the OpenSSL version Dovecot uses with `dovecot --build-options`."),
+    "exim": ("Exim configuration (main section)",
+             "# Keep the default so OpenSSL 3.5's group list applies:\ntls_eccurve = auto",
+             "`exim -bV` shows the TLS library Exim was built with."),
+    "postgres": ("postgresql.conf",
+                 "# PostgreSQL 18 and later (the default list has no PQ group):\n"
+                 "ssl_groups = 'X25519MLKEM768:X25519:prime256v1'",
+                 "Older releases take a single curve in ssl_ecdh_curve and can't offer a hybrid group: upgrade "
+                 "PostgreSQL (and make sure it's linked against OpenSSL 3.5+)."),
+    "mysql": ("my.cnf",
+              "# MySQL/MariaDB take the TLS library's default groups: no setting to add.\n"
+              "# Check the library with:  SHOW STATUS LIKE 'Tls_library_version';",
+              "Needs a build linked against OpenSSL 3.5+ (distribution packages follow the OS's OpenSSL)."),
+    "caddy": ("Caddyfile",
+              "# Caddy on Go 1.24+ offers X25519MLKEM768 by default: remove any 'curves' list that leaves it out,\n"
+              "# or name it explicitly:\nexample.com {\n    tls {\n        curves x25519mlkem768 x25519 secp256r1\n    }\n}",
+              "`caddy version` shows the build; current releases are built with a recent Go."),
+    "traefik": ("Traefik dynamic configuration (TLS options)",
+                "tls:\n  options:\n    default:\n      curvePreferences:\n        - X25519MLKEM768\n"
+                "        - X25519\n        - CurveP256",
+                "Recent Traefik releases negotiate hybrid ML-KEM by default; a curvePreferences list without it "
+                "turns it off."),
+    "go": ("the program's tls.Config",
+           "// Go 1.24+ enables X25519MLKEM768 by default. Rebuild with a current Go and make sure\n"
+           "// CurvePreferences is unset or includes it:\ncfg.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768, "
+           "tls.X25519, tls.CurveP256}",
+           "`go version -m <binary>` shows the Go version a binary was built with."),
+    "envoy": ("Envoy listener: DownstreamTlsContext.common_tls_context.tls_params",
+              "tls_params:\n  tls_minimum_protocol_version: TLSv1_2\n  ecdh_curves:\n    - X25519MLKEM768\n"
+              "    - X25519\n    - P-256",
+              "Needs a recent Envoy build whose BoringSSL recognises X25519MLKEM768."),
+    "java": ("JVM options (or the server's TLS connector)",
+             "# JDK 27+ offers X25519MLKEM768 by default. If a named-groups list is pinned, include it:\n"
+             "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1,secp384r1",
+             "Earlier JDKs have no hybrid ML-KEM in TLS. Alternatives: Tomcat with its OpenSSL connector on "
+             "OpenSSL 3.5+, or terminate TLS in a PQ-capable proxy in front."),
+    "kestrel": ("the host operating system",
+                "# Kestrel uses the OS TLS library: OpenSSL on Linux (needs 3.5+), Schannel on Windows\n"
+                "# (Windows Server 2025 with the PQ update, see the Windows guidance).",
+                ""),
+    "windows": ("PowerShell (as administrator) or Group Policy",
+                "# Windows Server 2025 (with the 14 July 2026 update KB5099536 or later)\n"
+                "Enable-TlsEccCurve -Name X25519_MLKEM768 -Position 0\nGet-TlsEccCurve      # check: X25519_MLKEM768 first\n"
+                "# Group Policy: Computer Configuration > Administrative Templates > Network >\n"
+                "#   SSL Configuration Settings > ECC Curve Order",
+                "Windows ships the ML-KEM groups switched off. TLS 1.3 is needed, which Windows Server only has from "
+                "2022; hybrid ML-KEM needs Server 2025 (or Windows 11 24H2/25H2 with KB5089573). On older servers, "
+                "put a PQ-capable reverse proxy or load balancer in front."),
+    "aws_elb": ("the HTTPS/TLS listener's security policy",
+                "aws elbv2 modify-listener --listener-arn <listener-arn> \\\n"
+                "    --ssl-policy ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09",
+                "Policies with PQ in the name offer hybrid ML-KEM; FIPS variants exist "
+                "(ELBSecurityPolicy-TLS13-1-2-FIPS-PQ-2025-09). The backend connection to your targets is separate."),
+    "f5": ("the Client SSL profile",
+           "# BIG-IP 17.5.1+: Local Traffic > Profiles > SSL > Client > (profile) > DH Groups\nX25519MLKEM768:DEFAULT",
+           "BIG-IP 17.5.0 only had the obsolete X25519Kyber768 draft; 21.1 adds SecP256r1/SecP384r1 ML-KEM groups."),
+}
+VENDOR_TEXT = {
+    "cloudflare": "Cloudflare supports hybrid ML-KEM at its edge for visitors. If this name isn't getting it, check "
+                  "that the hostname is proxied through Cloudflare and that no custom TLS restriction removes it. The "
+                  "Cloudflare-to-origin connection is separate: make the origin PQ-capable too.",
+    "cloudfront": "TLS is terminated by CloudFront: choose a security policy for the distribution that offers "
+                  "post-quantum (ML-KEM) key exchange per AWS's current documentation. The origin connection is separate.",
+    "akamai": "Akamai offers X25519MLKEM768 at the edge as an opt-in for Ion and Dynamic Site Accelerator on Enhanced "
+              "TLS: enable it for this property (or ask your Akamai account team).",
+    "fastly": "Fastly offers hybrid ML-KEM to clients at the edge, normally already on. For the Fastly-to-origin leg, "
+              "turn on post-quantum key exchange in the origin host's Advanced TLS options.",
+    "azure_fd": "Azure Front Door: set the custom domain's TLS key exchange policy to one with hybrid post-quantum "
+                "groups (generally available since November 2026). It covers client-to-edge only.",
+    "azure_app": "Azure App Service is rolling out X25519MLKEM768 on its front ends (from November 2026) with no "
+                 "configuration needed. If a custom TLS front (Application Gateway, Front Door) is in the path, "
+                 "configure that instead.",
+    "google_lb": "Google Cloud load balancers negotiate post-quantum key exchange by default; check that the SSL "
+                 "policy's post-quantum-key-exchange setting isn't DEFERRED.",
+    "vendor": "TLS is terminated by this vendor's platform: check its current documentation for hybrid ML-KEM "
+              "(X25519MLKEM768) support and how to enable it.",
+    "ldap": "Find out which directory server this is. Active Directory uses Windows Schannel (see the Windows "
+            "guidance); OpenLDAP and 389-DS use the system OpenSSL (3.5+ needed).",
+    "litespeed": "LiteSpeed uses its own TLS stack: update to a current release and check LiteSpeed's documentation "
+                 "for X25519MLKEM768 support.",
+}
+
+
+def fix_plan(r, sw):
+    """Structured remediation for this target, or None when nothing needs changing."""
+    sw = sw or {}
+    status, tls13 = r.get("status"), r.get("versions", {}).get("TLS 1.3")
+    if status in ("ready", "error") or r.get("no_tls"):
+        return None
+    guide = sw.get("guide") or ("openssl" if sw.get("tls_library", "").startswith("OpenSSL") else "")
+    who = sw.get("label") or "the TLS terminator"
+    steps, caveats = [], []
+    libv = sw.get("tls_library_version")
+    oslabel = sw.get("os")
+    mlkem = [g for g in r.get("pq_groups", []) if "Kyber" not in g]
+
+    name = sw.get("name") or "the TLS terminator"
+    if status == "partial" and mlkem:
+        summary = (f"{name} already supports {', '.join(mlkem)} but prefers classical groups: put X25519MLKEM768 "
+                   "first in its group list.")
+    elif status == "partial":
+        summary = f"{name} only offers the obsolete Kyber draft: upgrade its TLS library to one with X25519MLKEM768."
+    elif not tls13:
+        summary = f"Enable TLS 1.3 on {name}, then hybrid ML-KEM (X25519MLKEM768)."
+        if guide != "windows":
+            steps.append("Turn on TLS 1.3: post-quantum key exchange only exists in TLS 1.3.")
+    else:
+        summary = f"Enable hybrid ML-KEM (X25519MLKEM768) on {name}."
+
+    lib_family = PRODUCTS.get(sw.get("id", ""), ("", "", "", ""))[2]
+    if guide in ("apache", "nginx", "haproxy", "postfix", "dovecot", "exim", "postgres", "mysql", "openssl") \
+            or lib_family == "openssl":
+        hint = sw.get("tls_library_version_hint", "")
+        if libv and _vtuple(libv) < (3, 5):
+            steps.append(f"Upgrade the TLS library: OpenSSL {libv} has no ML-KEM; OpenSSL 3.5 or later is needed.")
+            summary = (f"Upgrade {name} to a build on OpenSSL 3.5 or later (it uses {libv}), then enable hybrid "
+                       "ML-KEM (X25519MLKEM768).")
+        elif libv:
+            steps.append(f"OpenSSL {libv} supports ML-KEM, so the configuration is what's switching it off.")
+        elif hint and _vtuple(hint.split(" or ")[-1]) < (3, 5):
+            steps.append(f"This looks like the {oslabel} {sw.get('os_release')} package, which uses OpenSSL "
+                         f"{hint}: no ML-KEM. OpenSSL 3.5 or later is needed."
+                         + (" " + OPENSSL_UPGRADE[oslabel].split(". ", 1)[-1] if oslabel in OPENSSL_UPGRADE else ""))
+            oslabel = None                      # already covered
+            summary = (f"Upgrade {name}: the {oslabel} {sw.get('os_release')} package uses OpenSSL {hint}, which has no "
+                       "ML-KEM. Move to a release with OpenSSL 3.5+, then enable hybrid ML-KEM (X25519MLKEM768).")
+        elif hint:
+            steps.append(f"The {oslabel} {sw.get('os_release')} package uses OpenSSL {hint}, which supports ML-KEM, so "
+                         "the configuration is what's switching it off.")
+        else:
+            how = CHECK_LIB.get(guide, "`openssl version` on the server")
+            steps.append(f"Check which OpenSSL it uses ({how}). OpenSSL 3.5 or later is needed for ML-KEM.")
+        if oslabel in OPENSSL_UPGRADE:
+            steps.append(OPENSSL_UPGRADE[oslabel])
+    if guide == "windows":
+        if sw.get("os_release", "").startswith("Server 2019"):
+            summary = (f"{name}: this Windows server has no TLS 1.3. Hybrid ML-KEM needs Windows Server 2025, so "
+                       "upgrade it or put a PQ-capable reverse proxy in front.")
+            steps.append("This server has no TLS 1.3, so it's Windows Server 2019 or older (or TLS 1.3 is turned off). "
+                         "Hybrid ML-KEM needs Windows Server 2025.")
+        else:
+            steps.append("Make sure it runs Windows Server 2025 with the 14 July 2026 update (KB5099536) or later. "
+                         "Windows Server 2022 has TLS 1.3 but no hybrid ML-KEM.")
+    if guide in CONFIG:
+        where, snippet, note = CONFIG[guide]
+        if guide == "mysql":
+            steps.append("There's no group setting to change: MySQL and MariaDB use the TLS library's defaults, so "
+                         "a build on OpenSSL 3.5+ offers X25519MLKEM768.")
+        elif guide in ("aws_elb", "f5"):
+            steps.append(f"Change {where}.")
+        else:
+            steps.append(f"Set the key-exchange groups in {where}.")
+        if note:
+            caveats.append(note)
+    else:
+        where, snippet = "", ""
+        if guide in VENDOR_TEXT:
+            steps.append(VENDOR_TEXT[guide])
+        elif not guide:
+            steps.append("The software answering here couldn't be identified. Find the device that terminates TLS for "
+                         "this address (web server, load balancer, CDN or WAF), upgrade it to a version with hybrid "
+                         "ML-KEM (OpenSSL 3.5+, BoringSSL/AWS-LC, Go 1.24+, JDK 27+, Windows Server 2025) and enable "
+                         "X25519MLKEM768.")
+        if guide == "litespeed":
+            steps[-1] = VENDOR_TEXT["litespeed"]
+    if sw.get("origin"):
+        caveats.append(f"TLS is terminated by {sw['name']}; the origin ({sw['origin']}) is a separate connection "
+                       "that needs its own upgrade to be protected end to end.")
+    caveats.append("Clients without ML-KEM support fall back to classical key exchange automatically, so enabling it "
+                   "doesn't break them. Don't make it the only group unless every client supports it.")
+    if r.get("browser_note"):
+        caveats.append("Something in the path rejected the larger PQ ClientHello: check WAF, load balancer and "
+                       "firewall ClientHello size limits before rolling out.")
+    verify = verify_cmd(r)
+    return {"summary": summary, "steps": steps, "config_where": where, "config": snippet,
+            "verify": verify, "verify_note": "Needs OpenSSL 3.5+ where you run it; success shows "
+            "'Negotiated TLS1.3 group: X25519MLKEM768'. Or re-run this scan.", "caveats": caveats}
 
 
 # ----------------------------------------------------------------- targets
@@ -983,6 +1484,11 @@ CSS = """
   .sev { display:inline-block; font-size:12px; font-weight:600; padding:0 6px; border-radius:4px; }
   .sev.high { color:var(--notready); background:#fbeaea; } .sev.low { color:var(--partial); background:#fdf3e3; }
   .legend { color:var(--muted); font-size:12px; margin-top:16px; }
+  .fix { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--card); margin:4px 0 12px; }
+  .fix ol { margin:4px 0 8px; padding-left:20px; } .fix li { margin:2px 0; }
+  pre.code { background:#1d1d1b; color:#f2f1ec; padding:8px 10px; border-radius:6px; overflow:auto; white-space:pre;
+             font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:4px 0 8px; }
+  .conf { font-size:11px; color:var(--muted); }
   @media print { tr.detail { display:table-row; } .tools { display:none; } }
 """
 
@@ -1048,6 +1554,8 @@ def render_html(results, meta):
         pq = " ".join(f'<span class="chip pq">{esc(g)}</span>' for g in r.get("pq_groups", [])) or "—"
         c = r.get("cert") or {}
         cert_s = f"{c.get('key', '')}" if c and "error" not in c else "—"
+        sw = r.get("software") or {}
+        sw_label = sw.get("label") or r.get("server_header") or ""
         detail = ""
         if r["status"] != "error":
             cert_html = "—"
@@ -1062,6 +1570,8 @@ def render_html(results, meta):
                 cert_html = esc(r["cert_error"])
             detail = f"""<dl>
               <dt>Address</dt><dd>{esc(r['ip'])}:{r['port']}{' · SNI ' + esc(r['sni']) if r['sni'] else ' · no SNI'}</dd>
+              <dt>Detected</dt><dd>{esc(sw_label or 'not identified')}{f" <span class='conf'>({esc(sw.get('confidence'))} confidence)</span>" if sw.get('label') else ''}
+                {('<ul>' + ''.join(f'<li>{esc(e)}</li>' for e in sw.get('evidence', [])) + '</ul>') if sw.get('evidence') else ''}</dd>
               <dt>Server / banner</dt><dd>{esc(r.get('server_header') or '—')}</dd>
               <dt>Modern-client result</dt><dd>{esc(r.get('browser_version', ''))} · {bgc}{' (after HelloRetryRequest)' if r.get('browser_hrr') else ''}</dd>
               <dt>PQ groups supported</dt><dd>{pq}</dd>
@@ -1071,12 +1581,22 @@ def render_html(results, meta):
             </dl>"""
         findings = "".join(f"<li>{esc(f)}</li>" for f in r["findings"])
         recs = "".join(f"<li>{esc(x)}</li>" for x in r["recommendations"])
-        search = esc(f"{r['target']} {r['ip']} {r.get('server_header', '')} {STATUS_LABEL[r['status']]}".lower())
+        fx = r.get("fix")
+        fix_html = ""
+        if fx:
+            fix_html = ('<h4>How to fix</h4><div class="fix"><ol>' + "".join(f"<li>{esc(x)}</li>" for x in fx["steps"]) +
+                        "</ol>" + (f'<div class="muted">{esc(fx["config_where"])}:</div><pre class="code">{esc(fx["config"])}</pre>'
+                                   if fx.get("config") else "") +
+                        f'<div class="muted">Check the result:</div><pre class="code">{esc(fx["verify"])}</pre>'
+                        f'<div class="muted small">{esc(fx["verify_note"])}</div>' +
+                        ("<ul>" + "".join(f'<li class="muted">{esc(c)}</li>' for c in fx["caveats"]) + "</ul>"
+                         if fx.get("caveats") else "") + "</div>")
+        search = esc(f"{r['target']} {r['ip']} {r.get('server_header', '')} {sw_label} {STATUS_LABEL[r['status']]}".lower())
         rows.append(f"""
         <tr class="row" data-status="{r['status']}" data-search="{search}" onclick="toggle({i})">
           <td><span class="badge {r['status']}">{STATUS_LABEL[r['status']]}</span></td>
           <td class="strong">{esc(r['target'])}<div class="muted mono">{esc(r['ip'])}</div></td>
-          <td>{esc(r.get('server_header') or r['error'] or '')}{'<div class="sev high">no TLS</div>' if r.get('no_tls') else ''}</td>
+          <td>{esc(sw_label or r['error'] or '')}{'<div class="sev high">no TLS</div>' if r.get('no_tls') else ''}</td>
           <td>{bgc if r['status'] != 'error' else '—'}</td>
           <td>{pq if r['status'] != 'error' else '—'}</td>
           <td>{version_chips(r.get('versions', {})) or '—'}</td>
@@ -1085,7 +1605,7 @@ def render_html(results, meta):
         </tr>
         <tr class="detail" id="d{i}"><td colspan="8"><div class="cols">
           <div><h4>Findings</h4><ul>{findings}</ul>
-            {'<h4>Recommended actions</h4><ul>' + recs + '</ul>' if recs else ''}</div>
+            {'<h4>Recommended actions</h4><ul>' + recs + '</ul>' if recs else ''}{fix_html}</div>
           <div>{detail}</div></div></td></tr>""")
     bar = "".join(f'<span style="width:{100 * counts[k] / max(len(results), 1):.2f}%;background:var(--{c})"></span>'
                   for k, c in (("ready", "ready"), ("partial", "partial"), ("not_ready", "notready"), ("error", "error")))
@@ -1121,7 +1641,9 @@ def render_html(results, meta):
     pre-standard Kyber draft. <b>Not ready</b>: no PQ key exchange, or no TLS 1.3.
     Certificates are informational: PQ (ML-DSA) certificates aren't available in the public WebPKI yet, so
     classical certificates are expected. The status covers the TLS terminator answering on this address. That may be a CDN,
-    load balancer or WAF rather than the application server. Click a row for details.
+    load balancer or WAF rather than the application server. <b>Server</b> is what the scan identified as terminating TLS,
+    from the banner, response headers and certificate, plus (unless the scan ran with --passive) the default error page and
+    one extra handshake. Each row's details show the evidence and a fix guide. Click a row for details.
   </p>
 </div><script>{JS}</script></body></html>"""
 
@@ -1129,17 +1651,23 @@ def render_html(results, meta):
 def write_csv(results, path):
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["target", "protocol", "ip", "port", "sni", "status", "no_tls", "server", "browser_group", "pq_groups", "tls13",
+        w.writerow(["target", "protocol", "ip", "port", "sni", "status", "no_tls", "server", "software", "software_confidence",
+                    "tls_library", "browser_group", "pq_groups", "tls13",
                     "tls12", "tls11", "tls10", "cert_key", "cert_signature", "cert_expires", "trusted",
-                    "issues_high", "issues_low", "error", "recommendations"])
+                    "issues_high", "issues_low", "error", "recommendations", "fix_config"])
         for r in results:
             v, c = r.get("versions", {}), r.get("cert") or {}
             w.writerow([r["target"], r.get("protocol", "https"), r["ip"], r["port"], r["sni"],
                         STATUS_LABEL[r["status"]], r.get("no_tls", ""),
-                        r.get("server_header", ""), r.get("browser_group", ""), " ".join(r.get("pq_groups", [])),
+                        r.get("server_header", ""), (r.get("software") or {}).get("label", ""),
+                        (r.get("software") or {}).get("confidence", ""),
+                        " ".join(x for x in ((r.get("software") or {}).get("tls_library", ""),
+                                             (r.get("software") or {}).get("tls_library_version", "")) if x),
+                        r.get("browser_group", ""), " ".join(r.get("pq_groups", [])),
                         v.get("TLS 1.3", ""), v.get("TLS 1.2", ""), v.get("TLS 1.1", ""), v.get("TLS 1.0", ""),
                         c.get("key", ""), c.get("signature", ""), (c.get("not_after") or "")[:10], r.get("trusted", ""),
-                        r.get("issues_high", ""), r.get("issues_low", ""), r["error"], " | ".join(r["recommendations"])])
+                        r.get("issues_high", ""), r.get("issues_low", ""), r["error"], " | ".join(r["recommendations"]),
+                        ((r.get("fix") or {}).get("config") or "")])
 
 
 # -------------------------------------------------------------------- main
@@ -1156,6 +1684,9 @@ def main():
     ap.add_argument("-w", "--workers", type=int, default=16, help="parallel targets (default 16)")
     ap.add_argument("-t", "--timeout", type=float, default=6.0, help="per-connection timeout in seconds (default 6)")
     ap.add_argument("--pq-only", action="store_true", help="skip protocol-version, certificate and header checks")
+    ap.add_argument("--passive", action="store_true",
+                    help="identify the server only from what the scan already sees; skip the extra fingerprinting "
+                         "probes (a request for a missing page, and one extra ClientHello)")
     ap.add_argument("--csv", help="also write results to this CSV file")
     ap.add_argument("--json", help="also write full results to this JSON file")
     ap.add_argument("-q", "--quiet", action="store_true")
@@ -1166,7 +1697,7 @@ def main():
         sys.exit("No targets found.")
     print(f"Scanning {len(targets)} target(s) with {min(args.workers, len(targets))} workers…", file=sys.stderr)
     jobs = [{"host": h, "port": p, "sni": s, "label": l, "proto": pr, "timeout": args.timeout,
-             "hygiene": not args.pq_only} for h, p, s, l, pr in targets]
+             "hygiene": not args.pq_only, "active": not args.passive} for h, p, s, l, pr in targets]
     start, results = time.monotonic(), []
     with cf.ThreadPoolExecutor(max_workers=max(1, min(args.workers, len(jobs)))) as pool:
         for n, r in enumerate(cf.as_completed([pool.submit(scan, j) for j in jobs]), 1):

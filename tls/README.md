@@ -38,6 +38,7 @@ python3 tls_pqc_scan.py sites.txt -o tls_report.html --csv tls_results.csv
 python3 tls_pqc_scan.py 10.0.5.10 --sni intranet.example.com  # scan by IP, send a host name
 python3 tls_pqc_scan.py 10.0.5.0/28 --pq-only                 # just the PQ checks, faster
 python3 tls_pqc_scan.py smtp://mail.example.com:587 ldap://dc01   # STARTTLS services
+python3 tls_pqc_scan.py sites.txt --passive                   # identify servers without extra probes
 ```
 
 For each target it runs several short probes. It sends a ClientHello, reads the
@@ -57,6 +58,33 @@ server's first reply and closes the connection:
 It also notices when something in the path (a WAF, load balancer or old
 middlebox) rejects ClientHellos carrying a large PQ key share. Real browsers
 hit the same failure.
+
+### Server identification and fix guides
+
+The scanner works out what terminates TLS on each address and writes a fix guide for it.
+
+**What it looks at:**
+- **Always (passive):** the service banner or HTTP `Server` header, the other response headers and cookies
+  from the existing `HEAD /` request (CDN and load-balancer markers such as `cf-ray`, `x-amz-cf-id`,
+  `x-azure-ref`, `AWSALB` and `BIGipServer` cookies), and the certificate issuer.
+- **Unless `--passive`:** two extra probes per target. One is a `GET` for a page that doesn't exist
+  (`/pqc-scan-<random>.html`), because default error pages often name the product even when the header
+  is hidden; it shows up as a 404 in the server's access log. The other is one TLS 1.3 ClientHello
+  offering only `x448`/`ffdhe` groups, which OpenSSL and Java accept and BoringSSL, AWS-LC, Go and
+  Windows Schannel don't.
+
+**What it reports:** product and version, TLS library and version where visible (e.g. Apache with
+`ServerTokens Full` shows `OpenSSL/3.0.13`), the OS and, for common distribution packages, the release
+(e.g. nginx 1.24.0 on Ubuntu is the 24.04 package, which uses OpenSSL 3.0). When a CDN or load balancer
+is in front, it's named as the terminator and the origin behind it is listed separately. Each row's
+details list the evidence and a confidence level.
+
+**The fix guide** has the steps (what to upgrade, if anything), the exact configuration lines for that
+product, an `openssl s_client ... -groups X25519MLKEM768` command to check the result, and caveats.
+Guides cover nginx, Apache, HAProxy, IIS/Exchange/RDP (Windows Schannel), Caddy, Traefik, Go, Envoy,
+Tomcat/Jetty (Java), Postfix, Dovecot, Exim, PostgreSQL, MySQL/MariaDB, AWS load balancers, F5 BIG-IP,
+Cloudflare, CloudFront, Akamai, Fastly, Azure Front Door, Azure App Service and Google Cloud load
+balancers. Unidentified servers get general guidance.
 
 ### Other TLS protocols (STARTTLS)
 
@@ -98,15 +126,15 @@ line, `#` comments), and `.csv` files with a `url`/`host`/`hostname`/`ip`/
 | `-w, --workers` | `16` | Parallel targets |
 | `-t, --timeout` | `6` | Per-connection timeout in seconds |
 | `--pq-only` | | Skip version, certificate and header checks |
+| `--passive` | | Identify servers only from what the scan already sees: no 404 probe, no extra ClientHello |
 | `--csv FILE` / `--json FILE` | | Also write CSV / full JSON results |
 
 Exit code `2` means at least one reachable site is Partial or Not ready.
 
 **What you're actually measuring:** the TLS terminator that answers on that
 address. That's often a CDN, load balancer, reverse proxy or WAF rather than the
-application server. The `Server` header helps identify it, and the
-recommendations are tailored to nginx, Apache, IIS, Cloudflare, AWS, Envoy and
-Go-based servers where it can tell.
+application server. The identification above names it, and lists the origin
+separately when a CDN or load balancer is in front.
 
 ---
 

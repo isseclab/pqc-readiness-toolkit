@@ -317,6 +317,33 @@ ClientHello messages and reads only the server's first reply:
 It also detects middleboxes that reject large PQ ClientHellos. Real browsers
 hit the same failure.
 
+**Server identification and fix guides.**
+
+The scanner works out what terminates TLS on each address and writes a fix guide for it.
+
+**What it looks at:**
+- **Always (passive):** the service banner or HTTP `Server` header, the other response headers and cookies
+  from the existing `HEAD /` request (CDN and load-balancer markers such as `cf-ray`, `x-amz-cf-id`,
+  `x-azure-ref`, `AWSALB` and `BIGipServer` cookies), and the certificate issuer.
+- **Unless `--passive`:** two extra probes per target. One is a `GET` for a page that doesn't exist
+  (`/pqc-scan-<random>.html`), because default error pages often name the product even when the header
+  is hidden; it shows up as a 404 in the server's access log. The other is one TLS 1.3 ClientHello
+  offering only `x448`/`ffdhe` groups, which OpenSSL and Java accept and BoringSSL, AWS-LC, Go and
+  Windows Schannel don't.
+
+**What it reports:** product and version, TLS library and version where visible (e.g. Apache with
+`ServerTokens Full` shows `OpenSSL/3.0.13`), the OS and, for common distribution packages, the release
+(e.g. nginx 1.24.0 on Ubuntu is the 24.04 package, which uses OpenSSL 3.0). When a CDN or load balancer
+is in front, it's named as the terminator and the origin behind it is listed separately. Each row's
+details list the evidence and a confidence level.
+
+**The fix guide** has the steps (what to upgrade, if anything), the exact configuration lines for that
+product, an `openssl s_client ... -groups X25519MLKEM768` command to check the result, and caveats.
+Guides cover nginx, Apache, HAProxy, IIS/Exchange/RDP (Windows Schannel), Caddy, Traefik, Go, Envoy,
+Tomcat/Jetty (Java), Postfix, Dovecot, Exim, PostgreSQL, MySQL/MariaDB, AWS load balancers, F5 BIG-IP,
+Cloudflare, CloudFront, Akamai, Fastly, Azure Front Door, Azure App Service and Google Cloud load
+balancers. Unidentified servers get general guidance.
+
 **Protocols and STARTTLS.** Besides HTTPS it performs the plaintext "upgrade to TLS" step for:
 
 | Scheme | Default port | TLS starts with |
@@ -357,14 +384,13 @@ python3 tls/tls_pqc_scan.py sites.csv -o tls_report.html --csv tls.csv --json tl
 | `-w, --workers` | 16 | Parallel targets |
 | `-t, --timeout` | 6 | Per-connection timeout |
 | `--pq-only` | | Skip version, certificate and header checks (faster) |
+| `--passive` | | No extra identification probes (no 404 request, no extra ClientHello) |
 | `--csv`, `--json` | | Extra outputs |
 
 **What you're measuring:** the TLS terminator that answers on that address.
 That's often a CDN, load balancer, reverse proxy or WAF rather than the
-application. The banner and `Server` header help identify it, and the
-recommendations are tailored where the product is recognisable (nginx, Apache,
-IIS, Cloudflare, AWS, Envoy, Caddy/Traefik, Postfix, Exim, Dovecot,
-PostgreSQL, MySQL/MariaDB, LDAP, Windows/RDP).
+application. The identification names it (and the origin behind it when a CDN
+or load balancer is in front), and the fix guide is specific to that product.
 
 **Certificates** are informational. Post-quantum (ML-DSA) certificates aren't
 available from public CAs yet, so RSA/ECDSA certificates are expected.
@@ -557,8 +583,13 @@ HAProxy and most Linux services get TLS from the system OpenSSL.
 2. Check that the service doesn't pin a classical-only group list. The setting
    is named differently per product: Postfix `tls_eecdh_auto_curves`, Dovecot
    `ssl_curve_list`, Exim `tls_eccurve`, nginx `ssl_ecdh_curve`, Apache
-   `SSLOpenSSLConfCmd Groups`, PostgreSQL `ssl_ecdh_curve` (newer releases also have
-   `ssl_groups`). Either leave it at the library default or put `X25519MLKEM768` first.
+   `SSLOpenSSLConfCmd Groups`, HAProxy `ssl-default-bind-curves`, PostgreSQL 18+
+   `ssl_groups`. Either leave it at the library default or put `X25519MLKEM768` first.
+   Old hardening guides often pin a classical-only list, which silently turns PQ off.
+
+Which releases ship OpenSSL 3.5: Debian 13 (trixie), Ubuntu 26.04 LTS, RHEL 10.1+
+(on by default; RHEL 9.7+ can opt in with `update-crypto-policies --set DEFAULT:PQ`).
+Debian 12 and Ubuntu 22.04/24.04 ship OpenSSL 3.0, which has no ML-KEM.
 3. Re-scan to confirm.
 
 Daemons that sanitise their environment (Dovecot did in testing) ignore
@@ -567,10 +598,11 @@ start.
 
 ### 7.3 Other TLS stacks
 
-- **CDNs and cloud load balancers:** usually a policy or setting. Pick a policy that includes hybrid ML-KEM, then re-scan the public endpoint.
+- **CDNs and cloud load balancers:** usually a policy or setting. AWS ALB/NLB: a security policy with `PQ` in the name (e.g. `ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09`). Azure Front Door: a TLS key exchange policy with hybrid PQ groups. F5 BIG-IP 17.5.1+: add `X25519MLKEM768` to the client SSL profile's DH groups. Re-scan the public endpoint afterwards; the CDN-to-origin leg is a separate connection.
 - **Go services:** build with Go 1.24+ and a `go.mod` declaring 1.24+.
-- **Java:** check your JDK vendor's release notes for hybrid ML-KEM TLS support, or use a provider that offers it.
-- **Windows (IIS, Exchange, RDP, AD LDAPS) and other appliances:** depend on the vendor's TLS stack, so check the vendor's current PQC guidance. A PQ-capable reverse proxy or gateway in front can protect traffic in the meantime.
+- **Java:** JDK 27+ offers `X25519MLKEM768` by default; earlier JDKs have no hybrid ML-KEM in TLS, so use Tomcat's OpenSSL connector on OpenSSL 3.5+ or terminate TLS in front.
+- **Windows (IIS, Exchange, RDP, AD LDAPS):** Windows Server 2025 with the 14 July 2026 update (KB5099536) or later has hybrid ML-KEM in Schannel, switched off by default. Turn it on with `Enable-TlsEccCurve -Name X25519_MLKEM768 -Position 0` (or the ECC Curve Order Group Policy). Server 2022 has TLS 1.3 but no ML-KEM; older servers have neither, so put a PQ-capable reverse proxy in front.
+- **Other appliances:** check the vendor's current PQC guidance. A PQ-capable reverse proxy or gateway in front can protect traffic in the meantime.
 
 ### 7.4 IKEv2 VPNs
 

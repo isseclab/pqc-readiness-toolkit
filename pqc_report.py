@@ -149,11 +149,17 @@ def from_tls_server(d, src):
         else:
             summary = f"{r.get('browser_version', '')} {r.get('browser_group', '')}".strip()
         groups = list(dict.fromkeys(([r["browser_group"]] if r.get("browser_group") else []) + r.get("pq_groups", [])))
+        sw = r.get("software") if isinstance(r.get("software"), dict) else {}
         out.append(asset("tls_server", name, r, summary, {"kex": groups}, src,
                          {"protocol": "tls", "endpoint": f"{r.get('host')}:{r.get('port')}",
-                          "service": r.get("protocol", "https"), "software": r.get("server_header", ""),
+                          "service": r.get("protocol", "https"),
+                          "software": sw.get("label") or r.get("server_header", ""),
                           "negotiated": r.get("browser_group", ""), "cert": r.get("cert"),
-                          "tls_versions": [v for v, on in (r.get("versions") or {}).items() if on]}))
+                          "tls_versions": [v for v, on in (r.get("versions") or {}).items() if on],
+                          "identified": {k: sw[k] for k in ("id", "name", "kind", "version", "tls_library",
+                                                            "tls_library_version", "os", "os_release", "origin",
+                                                            "evidence", "confidence") if sw.get(k)} or None,
+                          "fix": r.get("fix")}))
     return out
 
 

@@ -60,7 +60,7 @@ def ingest_file(con, path, run_id, observed_at=None):
                     "INSERT INTO assets (category, key, display_name, first_seen, last_seen) VALUES (?,?,?,?,?)",
                     (a["category"], key, a["name"], t, t)).lastrowid
             detail = {k: a.get(k) for k in ("findings", "recommendations", "algorithms", "cert", "endpoint",
-                                            "service", "protocol", "role", "tls_versions", "ikev1")
+                                            "service", "protocol", "role", "tls_versions", "ikev1", "identified", "fix")
                       if a.get(k) not in (None, [], {})}
             obs_id = con.execute(
                 "INSERT INTO observations (asset_id, run_id, observed_at, status, summary, negotiated, software, "

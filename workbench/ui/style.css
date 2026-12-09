@@ -126,3 +126,7 @@ h2 button { font-size:14px; font-weight:400; }
 #sf .help + .row, #sf > .row { margin-top:14px; }
 header select.theme { width:auto; padding:3px 6px; font-size:12px; background:var(--top); color:var(--top-ink);
   border:1px solid var(--top-hover); border-radius:6px; }
+pre.code { background:var(--log-bg); color:var(--log-ink); border:1px solid var(--line); padding:8px 10px; border-radius:6px;
+  overflow:auto; white-space:pre; font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:4px 0 10px; }
+.fix ol.tight { padding-left:20px; }
+#filters select { max-width:220px; }
