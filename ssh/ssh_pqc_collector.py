@@ -44,13 +44,21 @@ VERSION = "1.0"
 
 
 def parse_listen(s):
-    if s.startswith("["):
+    if s.isdigit():                       # just a port
+        host, port = "", s
+    elif s.startswith("["):
         host, _, port = s[1:].partition("]:")
     elif s.count(":") == 1:
         host, port = s.split(":")
     else:
         host, port = s, "2222"
-    return host or "0.0.0.0", int(port or 2222)
+    try:
+        port = int(port or 2222)
+    except ValueError:
+        port = -1
+    if not 0 < port < 65536:
+        raise SystemExit(f"--listen {s!r}: expected PORT, HOST:PORT or [IPv6]:PORT with a port from 1 to 65535")
+    return host or "0.0.0.0", port
 
 
 def load_names(path):

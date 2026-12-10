@@ -25,6 +25,13 @@ docker compose logs | grep -A2 "first-time setup"      # the one-time admin setu
 Open the link, replacing `<this-host>` with the VM's name or address. Create
 the admin account, then:
 
+> **The setup link grants admin access** until the first account is created, and it's printed to
+> the container log. Anyone who can read `docker logs` on the VM can use it, so complete setup
+> straight after the first start. (Access to `docker` on a host is effectively root there anyway.)
+> The token works once, is stored only as a hash, and stops working as soon as an account exists;
+> restarting the container before setup issues a new one.
+
+
 1. **Scans → New target list.** Choose the scanner (SSH, TLS services or IKEv2 VPN) and paste targets.
 2. **Run now.** The run page shows the live log. Results land on the dashboard and in **Assets**.
 3. Run it again later: the charts and **Recent changes** show what improved or regressed.

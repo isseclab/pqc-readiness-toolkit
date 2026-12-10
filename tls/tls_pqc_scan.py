@@ -1260,21 +1260,24 @@ def fix_plan(r, sw):
         summary = f"Enable hybrid ML-KEM (X25519MLKEM768) on {name}."
 
     lib_family = PRODUCTS.get(sw.get("id", ""), ("", "", "", ""))[2]
+    needs_upgrade = False
     if guide in ("apache", "nginx", "haproxy", "postfix", "dovecot", "exim", "postgres", "mysql", "openssl") \
             or lib_family == "openssl":
         hint = sw.get("tls_library_version_hint", "")
         if libv and _vtuple(libv) < (3, 5):
+            needs_upgrade = True
             steps.append(f"Upgrade the TLS library: OpenSSL {libv} has no ML-KEM; OpenSSL 3.5 or later is needed.")
             summary = (f"Upgrade {name} to a build on OpenSSL 3.5 or later (it uses {libv}), then enable hybrid "
                        "ML-KEM (X25519MLKEM768).")
         elif libv:
             steps.append(f"OpenSSL {libv} supports ML-KEM, so the configuration is what's switching it off.")
         elif hint and _vtuple(hint.split(" or ")[-1]) < (3, 5):
+            needs_upgrade = True
             steps.append(f"This looks like the {oslabel} {sw.get('os_release')} package, which uses OpenSSL "
                          f"{hint}: no ML-KEM. OpenSSL 3.5 or later is needed."
                          + (" " + OPENSSL_UPGRADE[oslabel].split(". ", 1)[-1] if oslabel in OPENSSL_UPGRADE else ""))
             oslabel = None                      # already covered
-            summary = (f"Upgrade {name}: the {oslabel} {sw.get('os_release')} package uses OpenSSL {hint}, which has no "
+            summary = (f"Upgrade {name}: the {sw.get('os')} {sw.get('os_release')} package uses OpenSSL {hint}, which has no "
                        "ML-KEM. Move to a release with OpenSSL 3.5+, then enable hybrid ML-KEM (X25519MLKEM768).")
         elif hint:
             steps.append(f"The {oslabel} {sw.get('os_release')} package uses OpenSSL {hint}, which supports ML-KEM, so "
@@ -1293,7 +1296,13 @@ def fix_plan(r, sw):
         else:
             steps.append("Make sure it runs Windows Server 2025 with the 14 July 2026 update (KB5099536) or later. "
                          "Windows Server 2022 has TLS 1.3 but no hybrid ML-KEM.")
-    if guide in CONFIG:
+    if guide in CONFIG and needs_upgrade:
+        where, snippet = "", ""
+        steps.append("Don't change the configuration yet: on this OpenSSL the X25519MLKEM768 name is unknown and the "
+                     "server would refuse the new configuration. After the upgrade the default settings offer it; "
+                     "only check that no setting pins a classical-only group list. If the OS can't be upgraded soon, "
+                     "a PQ-capable reverse proxy in front (e.g. Caddy, which brings its own TLS) is the quickest route.")
+    elif guide in CONFIG:
         where, snippet, note = CONFIG[guide]
         if guide == "mysql":
             steps.append("There's no group setting to change: MySQL and MariaDB use the TLS library's defaults, so "
