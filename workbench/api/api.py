@@ -471,7 +471,8 @@ def runs_report(con, req, run_id):
     # The tool reports are self-contained; sandbox them so their scripts can't reach the workbench.
     return ("RAW", body, "text/html; charset=utf-8",
             ["Content-Security-Policy: sandbox allow-scripts; default-src 'none'; "
-             "style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"])
+             "style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; "
+             "form-action 'none'; frame-ancestors 'none'"])
 
 
 # ----------------------------------------------------------------- schedules

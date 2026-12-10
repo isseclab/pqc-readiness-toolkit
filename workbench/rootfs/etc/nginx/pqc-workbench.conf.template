@@ -48,5 +48,16 @@ http {
         location /api/ {
             include /etc/nginx/pqc-fastcgi.conf;
         }
+        # Scanner reports are self-contained HTML with inline styles and scripts. The API sends them with their own
+        # sandboxing CSP (no network access, no access to the workbench's origin or cookies); the add_header lines
+        # here replace the server-level set above, so the strict UI policy doesn't also apply and block their styling.
+        location ~ ^/api/runs/[0-9]+/report$ {
+            include /etc/nginx/pqc-fastcgi.conf;
+            add_header Strict-Transport-Security "max-age=31536000" always;
+            add_header X-Content-Type-Options "nosniff" always;
+            add_header X-Frame-Options "DENY" always;
+            add_header Referrer-Policy "no-referrer" always;
+            add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        }
     }
 }
