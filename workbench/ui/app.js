@@ -335,7 +335,7 @@ async function scansView() {
         <td class="small">${lr ? `<a href="#/runs/${lr.id}">#${lr.id}</a> <span class="badge ${esc(lr.state)}">${esc(lr.state)}</span> ${when(lr.finished_at)}` : '<span class="muted">never</span>'}</td>
         <td>${can("operator") ? `<button data-run="${x.id}">Run now</button>` : ""}</td></tr>`;
     }).join("")}</tbody></table>` : '<div class="card empty">No target lists yet.</div>'}
-    <h2>Schedules</h2>${sc.schedules.length ? scheduleRows(sc.schedules, { showList: true }) +
+    <h2>Schedules</h2>${sc.schedules.length ? scheduleRows(sc.schedules, { showList: true, runNow: can("operator") }) +
       '<p class="small muted">Add, edit or pause a schedule from its target list\'s page.</p>'
       : `<div class="card empty">No schedules yet. Open a target list and choose <b>Add schedule</b>.</div>`}
     ${runsTable(r.runs, "Recent runs") || '<h2>Recent runs</h2><div class="card empty">No runs yet.</div>'}`);
@@ -344,6 +344,7 @@ async function scansView() {
     try { const res = await api(`/lists/${b.dataset.run}/run`, { method: "POST", body: {} }); location.hash = "#/runs/" + res.id; }
     catch (e) { toast(e.message); b.disabled = false; }
   }));
+  bindRunNow(app, sc.schedules);
   const active = r.runs.some(x => x.state === "queued" || x.state === "running");
   if (active) pollTimer = setInterval(() => location.hash === "#/scans" && scansView(), 5000);
 }
@@ -423,16 +424,16 @@ const NOTIFY = { never: "Don't email", always: "After every run", changes: "When
                  failure: "Only if the scan fails" };
 const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-function scheduleRows(list, { showList = false, actions = false } = {}) {
+function scheduleRows(list, { showList = false, actions = false, runNow = false } = {}) {
   if (!list.length) return '<div class="card empty">No schedules yet.</div>';
-  return `<table><thead><tr><th>Schedule</th>${showList ? "<th>Target list</th>" : ""}<th>Next run</th><th>Email</th><th>Last run</th>${actions ? "<th></th>" : ""}</tr></thead><tbody>${list.map(s =>
+  return `<table><thead><tr><th>Schedule</th>${showList ? "<th>Target list</th>" : ""}<th>Next run</th><th>Email</th><th>Last run</th>${actions || runNow ? "<th></th>" : ""}</tr></thead><tbody>${list.map(s =>
     `<tr><td><b>${esc(s.name)}</b>${s.enabled ? "" : ' <span class="badge paused">paused</span>'}<div class="small muted">${esc(s.describe)} · ${esc(zoneName(s.timezone))}</div></td>
      ${showList ? `<td><a href="#/lists/${s.list_id}">${esc(s.list_name)}</a> <span class="small muted">${esc(s.scanner.toUpperCase())}</span></td>` : ""}
      <td class="small">${s.enabled ? when(s.next_run_at) : '<span class="muted">—</span>'}</td>
      <td class="small">${s.notify_when === "never" ? '<span class="muted">off</span>' : `${esc(NOTIFY[s.notify_when])}<div class="muted">${esc(s.recipients.join(", "))}</div>`}</td>
      <td class="small">${s.last_run_id ? `<a href="#/runs/${s.last_run_id}">#${s.last_run_id}</a> ${s.last_state ? `<span class="badge ${esc(s.last_state)}">${esc(s.last_state)}</span>` : ""}
         ${s.last_notify ? `<div class="muted">${esc(s.last_notify)}</div>` : ""}` : '<span class="muted">never</span>'}</td>
-     ${actions ? `<td class="actions"><button data-sedit="${s.id}">Edit</button> <button data-spause="${s.id}">${s.enabled ? "Pause" : "Resume"}</button> <button class="danger" data-sdel="${s.id}">Delete</button></td>` : ""}</tr>`).join("")}</tbody></table>`;
+     ${actions || runNow ? `<td class="actions"><button class="primary" data-srun="${s.id}" title="Run this scan now${s.notify_when === "never" ? "" : " and email the results as configured"}">Run now</button>${actions ? ` <button data-sedit="${s.id}">Edit</button> <button data-spause="${s.id}">${s.enabled ? "Pause" : "Resume"}</button> <button class="danger" data-sdel="${s.id}">Delete</button>` : ""}</td>` : ""}</tr>`).join("")}</tbody></table>`;
 }
 
 function scheduleBody(s) {
@@ -510,6 +511,23 @@ function bindScheduleForm(root, s, listId, done) {
   });
 }
 
+// "Run now" on a schedule: runs it immediately as that schedule (its email setting applies); the timetable is unchanged.
+function bindRunNow(box, schedules) {
+  $$("[data-srun]", box).forEach(b => b.addEventListener("click", async ev => {
+    ev.stopPropagation();
+    const s = schedules.find(x => x.id === Number(b.dataset.srun));
+    const mail = s.notify_when === "never" ? "" :
+      `\n\nResults will be emailed to ${s.recipients.join(", ")} (${NOTIFY[s.notify_when].toLowerCase()}).`;
+    if (!confirm(`Run "${s.name}" now?${mail}\n\nThe schedule's next run stays as planned.`)) return;
+    b.disabled = true;
+    try {
+      const r = await api("/schedules/" + s.id + "/run", { method: "POST" });
+      toast(`Run #${r.id} started.`);
+      location.hash = "#/runs/" + r.id;
+    } catch (e) { toast(e.message); b.disabled = false; }
+  }));
+}
+
 async function listSchedules(root, listId) {
   const box = $("#schedules", root);
   if (!box) return;
@@ -525,6 +543,7 @@ async function listSchedules(root, listId) {
     holder.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   $("#addsch", box).addEventListener("click", () => open({ enabled: 1, notify_when: "never", recipients: [] }));
+  bindRunNow(box, d.schedules);
   const byId = id => d.schedules.find(x => x.id === Number(id));
   $$("[data-sedit]", box).forEach(b => b.addEventListener("click", () => open(byId(b.dataset.sedit))));
   $$("[data-spause]", box).forEach(b => b.addEventListener("click", async () => {

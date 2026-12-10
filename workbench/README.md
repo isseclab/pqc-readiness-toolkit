@@ -84,6 +84,9 @@ for 02:30 on weekdays). Times are in the organisation's time zone, set under
 schedule is skipped if the list's previous run is still going. A run missed
 while the container was down runs once when it comes back.
 
+**Run now** on a schedule (on the Scans page or the target list's page) starts that scan immediately
+as the schedule, so its email setting applies, without changing when it next runs.
+
 Each schedule can email its results to its own recipients: **after every run**,
 **when something changes or the scan fails**, or **only on failure**. The email
 has the counts, what changed since the previous scan, the assets needing

@@ -593,6 +593,29 @@ def schedules_update(con, req, sid):
     return save_schedule(con, req, sid)
 
 
+@route("POST", r"/schedules/(\d+)/run", role="operator")
+def schedules_run_now(con, req, sid):
+    """Run a schedule's scan now. It runs as the schedule (so its email setting applies) but doesn't move the
+    schedule's next run."""
+    sch = con.execute("SELECT s.*, l.name AS list_name, l.scanner FROM schedules s JOIN target_lists l "
+                      "ON l.id = s.list_id WHERE s.id=?", (sid,)).fetchone()
+    if not sch:
+        raise HTTPError(404, "No such schedule.")
+    active = con.execute("SELECT id FROM runs WHERE list_id=? AND state IN ('queued','running')",
+                         (sch["list_id"],)).fetchone()
+    if active:
+        raise HTTPError(409, f"This list already has run #{active['id']} queued or running.")
+    label = sch["name"] or f"#{sid}"
+    run_id = con.execute("INSERT INTO runs (kind, list_id, list_name, schedule_id, triggered_by, state, queued_at, "
+                         "options) VALUES (?,?,?,?,?,?,?,?)",
+                         (sch["scanner"], sch["list_id"], sch["list_name"], sid,
+                          f"schedule:{label} (run now by {req.user['username']})", "queued", db.now(), "{}")).lastrowid
+    con.execute("UPDATE schedules SET last_run_id=? WHERE id=?", (run_id, sid))
+    db.audit(con, "schedule.run_now", req.user, f"schedule:{sid}", {"name": label, "run": run_id,
+                                                                     "email": sch["notify_when"]}, req.ip)
+    return {"id": run_id, "notify_when": sch["notify_when"], "recipients": jload(sch["recipients"], [])}
+
+
 @route("DELETE", r"/schedules/(\d+)", role="operator")
 def schedules_delete(con, req, sid):
     r = con.execute("SELECT name FROM schedules WHERE id=?", (sid,)).fetchone()
