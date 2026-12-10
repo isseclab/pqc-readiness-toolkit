@@ -1,4 +1,4 @@
 ip,name
-10.0.0.21,joe-laptop
+10.0.0.21,dev-laptop-01
 10.0.0.30,ansible-controller
 10.0.0.41,ci-runner-01
