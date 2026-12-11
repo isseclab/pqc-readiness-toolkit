@@ -149,6 +149,10 @@ from your scan results.
 There are no tools that start scans or change anything. Email recipient
 addresses aren't exposed. A token gets viewer access only, whoever created it.
 
+The quickest way to connect is *Settings → API tokens → How to connect an agent*. It has step-by-step
+instructions with the workbench's address and your new token filled in, including a one-command setup for
+Claude Desktop that edits its config file safely. The steps below are the same, by hand.
+
 **1. Create a token.** As an admin, go to *Settings → API tokens*, give the token a
 name (for example "Claude Desktop on dev-laptop-01") and an expiry, and
 copy it. It's shown once. Give each agent its own token so you can revoke one
@@ -191,8 +195,9 @@ needs Node.js 18 or newer. Open *Settings → Developer → Edit Config* and add
 }
 ```
 
-Keep `Authorization:${PQC_AUTH}` exactly as written, with no space after the
-colon. The space in "Bearer …" lives in `env`, which avoids a Windows
+Keep `Bearer` and a space before the token. Without it, older workbench versions reject the token and
+`mcp-remote` then tries OAuth sign-in and fails with a 405 error. Keep `Authorization:${PQC_AUTH}` exactly
+as written, with no space after the colon. The space in "Bearer …" lives in `env`, which avoids a Windows
 quoting problem with spaces in `args`. Restart Claude Desktop completely
 afterwards.
 

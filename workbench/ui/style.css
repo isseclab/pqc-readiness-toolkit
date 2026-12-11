@@ -130,3 +130,13 @@ pre.code { background:var(--log-bg); color:var(--log-ink); border:1px solid var(
   overflow:auto; white-space:pre; font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:4px 0 10px; }
 .fix ol.tight { padding-left:20px; }
 #filters select { max-width:220px; }
+
+/* Agent (MCP) setup guide in Settings */
+details.guide { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
+details > summary { cursor:pointer; font-weight:600; margin:6px 0; }
+details details { margin:8px 0 4px; padding:6px 10px; border:1px solid var(--line); border-radius:8px; }
+ol.steps { padding-left:20px; margin:8px 0; }
+ol.steps > li { margin:10px 0; }
+ol.steps pre.code, details pre.code { white-space:pre; overflow:auto; max-height:320px; font-size:12px; }
+#guidebody > .row { align-items:flex-start; }
+.grid2 > * { min-width:0; }

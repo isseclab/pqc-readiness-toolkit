@@ -391,7 +391,9 @@ def main():
     if method != "POST":
         return send(405, {"error": "Use POST. This MCP endpoint answers each request with one JSON response."},
                     ["Allow: POST"])
-    m = re.match(r"Bearer\s+(\S+)$", env.get("HTTP_AUTHORIZATION", ""))
+    # "Bearer pqcwb_..." is the standard form; a bare "pqcwb_..." (a common config slip) is accepted too. Either way
+    # the token itself is checked the same.
+    m = re.match(r"(?:Bearer\s+)?(pqcwb_\S+)$", env.get("HTTP_AUTHORIZATION", "").strip(), re.I)
     con = None
     try:
         con = db.connect()

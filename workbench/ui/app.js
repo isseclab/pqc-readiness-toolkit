@@ -596,6 +596,122 @@ async function runView(id) {
 }
 
 // ---------------------------------------------------------- settings/admin
+// Setup guide for MCP clients. Built with textContent for every value, so nothing here is interpreted as HTML.
+function agentGuideText(token, cert, container) {
+  const url = location.origin + "/mcp";
+  const tok = token || "pqcwb_PASTE-YOUR-TOKEN";
+  const certJson = cert.startsWith("~") ? cert.replace(/^~/, "/home/YOUR-USER") : cert;
+  const copyCert = `sudo docker cp ${container}:/data/tls/server.crt ~/pqc-workbench.crt\nsudo chown "$USER" ~/pqc-workbench.crt`;
+  const merge = `# Quit Claude Desktop completely first: it rewrites this file when it exits.
+pkill -f -i claude-desktop; sleep 2
+read -rsp "Paste the token: " PQC_TOKEN; echo; export PQC_TOKEN
+python3 - <<'EOF'
+import json, os, pathlib, sys
+t = os.environ["PQC_TOKEN"].strip()
+t = t[7:].strip() if t.lower().startswith("bearer ") else t
+if not t.startswith("pqcwb_"):
+    sys.exit("That doesn't look like a workbench token (they start with pqcwb_).")
+home = pathlib.Path.home()
+p = home / ("Library/Application Support/Claude" if sys.platform == "darwin" else ".config/Claude") / "claude_desktop_config.json"
+text = p.read_text() if p.exists() else ""
+cfg = json.loads(text) if text.strip() else {}
+if text:
+    p.with_name(p.name + ".bak").write_text(text)
+cfg.setdefault("mcpServers", {})["pqc-workbench"] = {
+    "command": "npx",
+    "args": ["-y", "mcp-remote", ${JSON.stringify(url)}, "--transport", "http-only",
+             "--header", "Authorization:\${PQC_AUTH}"],
+    "env": {"PQC_AUTH": "Bearer " + t,
+            "NODE_EXTRA_CA_CERTS": os.path.expanduser(${JSON.stringify(cert)})}}
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text(json.dumps(cfg, indent=2) + "\\n")
+print("Added pqc-workbench to", p)
+EOF
+unset PQC_TOKEN`;
+  const manual = JSON.stringify({ mcpServers: { "pqc-workbench": {
+    command: "npx",
+    args: ["-y", "mcp-remote", url, "--transport", "http-only", "--header", "Authorization:${PQC_AUTH}"],
+    env: { PQC_AUTH: "Bearer " + tok, NODE_EXTRA_CA_CERTS: certJson } } } }, null, 2);
+  const hermesEnv = `PQC_WORKBENCH_TOKEN=${tok}`;
+  const hermesYaml = `mcp_servers:\n  pqc_workbench:\n    url: "${url}"\n    headers:\n      Authorization: "Bearer \${PQC_WORKBENCH_TOKEN}"`;
+  const hermesCa = `cat /etc/ssl/certs/ca-certificates.crt ${cert} > ~/pqc-ca-bundle.pem\nexport SSL_CERT_FILE=~/pqc-ca-bundle.pem   # then start Hermes from this shell`;
+  const test = `read -rsp "Paste the token: " T; echo
+curl -s --cacert ${cert} ${url} -H "Authorization: Bearer $T" \\
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"ping"}' -w "  HTTP %{http_code}\\n"`;
+  return { copyCert, merge, manual, hermesEnv, hermesYaml, hermesCa, test };
+}
+
+function renderAgentGuide(token) {
+  const body = $("#guidebody");
+  if (!body) return;
+  const prev = { cert: $("#g_cert") ? $("#g_cert").value : "~/pqc-workbench.crt",
+                 container: $("#g_container") ? $("#g_container").value : "pqc-workbench" };
+  body.innerHTML = `
+    <div class="row"><div class="field"><label>Certificate file on the agent's computer</label><input type="text" id="g_cert" value="${esc(prev.cert)}"></div>
+      <div class="field"><label>Workbench container name</label><input type="text" id="g_container" value="${esc(prev.container)}">
+        <div class="help"><code>sudo docker ps</code> shows it. With Docker Compose it's usually <code>workbench-pqc-workbench-1</code>.</div></div></div>
+    <ol class="steps">
+      <li><b>Create a token</b> above, one per agent${token ? " (done: it's filled in below)" : ""}.</li>
+      <li><b>Trust the workbench's certificate.</b> Skip this if the workbench uses a certificate from a CA the agent's
+        computer already trusts. On the workbench host, run:<pre class="code" data-g="copyCert"></pre>
+        If the agent runs on another computer, copy that file over to it. The built-in certificate is only valid for
+        <code>localhost</code>, <code>127.0.0.1</code> and the container's host name. If the agent reaches the
+        workbench by any other name, give the workbench your own certificate.</li>
+      <li><b>Configure the agent:</b>
+        <details open><summary>Claude Desktop (Linux or macOS)</summary>
+          <p class="small">Needs Node.js 18 or newer (<code>node --version</code>). This command quits Claude Desktop, asks for the
+            token (it isn't shown or saved in your shell history), and adds the workbench to the config. It keeps your other
+            settings and saves a <code>.bak</code> copy of the file first.</p>
+          <pre class="code" data-g="merge"></pre><button type="button" data-copy="merge">Copy command</button>
+          <p class="small">Then start Claude Desktop again. Under <i>Settings → Developer</i>, <code>pqc-workbench</code> should show as running.</p>
+        </details>
+        <details><summary>Claude Desktop (manual edit, or Windows)</summary>
+          <p class="small">Quit Claude Desktop completely first: closing the window isn't enough, and it rewrites the file when it exits.
+            The config file is <code>~/.config/Claude/claude_desktop_config.json</code> on Linux,
+            <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> on macOS and
+            <code>%APPDATA%\\Claude\\claude_desktop_config.json</code> on Windows. Add the <code>"mcpServers"</code> entry
+            alongside what's already there (one top-level key, with a comma after the previous entry). Keep
+            <code>Bearer</code> plus a space before the token, and <code>Authorization:\${PQC_AUTH}</code> exactly as shown.
+            On Windows, use a full path such as <code>C:\\\\Users\\\\you\\\\pqc-workbench.crt</code> (doubled backslashes).</p>
+          <pre class="code" data-g="manual"></pre><button type="button" data-copy="manual">Copy</button>
+        </details>
+        <details><summary>Hermes</summary>
+          <p class="small">Add the token to <code>~/.hermes/.env</code>:</p><pre class="code" data-g="hermesEnv"></pre>
+          <p class="small">Add the server to <code>~/.hermes/config.yaml</code> (merge it into an existing <code>mcp_servers:</code> block),
+            then run <code>/reload-mcp</code> in a Hermes chat:</p><pre class="code" data-g="hermesYaml"></pre><button type="button" data-copy="hermesYaml">Copy</button>
+          <p class="small">If Hermes rejects the certificate, start it with a CA bundle that includes it:</p><pre class="code" data-g="hermesCa"></pre>
+        </details></li>
+      <li><b>Check it.</b> Ask the agent: “Using the PQC workbench, which TLS servers aren't PQ ready?” The token's
+        <i>Last used</i> column above updates once the agent connects.</li>
+    </ol>
+    <details><summary>Troubleshooting</summary>
+      <ul class="small">
+        <li><b>Test the token by hand</b> (expects <code>HTTP 200</code>):<pre class="code" data-g="test"></pre></li>
+        <li><b>Claude Desktop log:</b> <code>~/.config/Claude/logs/mcp-server-pqc-workbench.log</code> (macOS: <code>~/Library/Logs/Claude/</code>).
+          Read the newest lines, from after the last restart.</li>
+        <li><b><code>HTTP 401</code>, or "registerClient … 405" in the log:</b> the token is wrong, revoked or expired, so the bridge
+          tried OAuth sign-in, which the workbench doesn't use. Check the token, or create a new one.</li>
+        <li><b>"self-signed certificate" or "unable to verify":</b> the certificate path is wrong, or the agent uses a host name
+          the certificate doesn't cover.</li>
+        <li><b>"&lt;!DOCTYPE … is not valid JSON":</b> the workbench is older than the MCP feature. Rebuild it.</li>
+        <li><b>Your config edit vanished:</b> Claude Desktop was still running. Quit it fully (<code>pkill -f -i claude-desktop</code>) and edit again.</li>
+      </ul>
+    </details>`;
+  const fill = () => {
+    const t = agentGuideText(token, $("#g_cert").value.trim() || "~/pqc-workbench.crt", $("#g_container").value.trim() || "pqc-workbench");
+    $$("[data-g]", body).forEach(el => { el.textContent = t[el.dataset.g]; });
+    return t;
+  };
+  fill();
+  ["#g_cert", "#g_container"].forEach(id => $(id).addEventListener("input", fill));
+  $$("[data-copy]", body).forEach(b => b.addEventListener("click", async () => {
+    const text = fill()[b.dataset.copy];
+    try { await navigator.clipboard.writeText(text); toast("Copied."); }
+    catch { window.getSelection().selectAllChildren($(`[data-g="${b.dataset.copy}"]`, body)); toast("Selected: press Ctrl+C to copy."); }
+  }));
+}
+
 async function settingsView() {
   if (!can("admin")) { view(errorBox("Settings need the admin role.")); return; }
   const [s, u, tk] = await Promise.all([api("/settings"), api("/users"), api("/tokens")]);
@@ -649,7 +765,8 @@ async function settingsView() {
       <h2>API tokens (AI agents)</h2><div class="card">
         <p class="small">Lets AI agents such as Claude Desktop or Hermes read workbench data through the MCP endpoint
           <code>${esc(location.origin)}/mcp</code>. Tokens are read-only (viewer access), can't start scans or change
-          anything, and every call is in the audit log. Setup is in the README, under "AI agents (MCP)".</p>
+          anything, and every call is in the audit log. Give each agent its own token.</p>
+        <p class="small">Anything an agent reads (host names, addresses, software versions) goes to that agent's AI provider.</p>
         <div id="newtoken"></div>
         ${tk.tokens.length ? `<table><thead><tr><th>Name</th><th>Created</th><th>Last used</th><th>Expires</th><th></th></tr></thead><tbody>${tk.tokens.map(t =>
           `<tr><td><b>${esc(t.name)}</b><div class="small muted mono">${esc(t.token_prefix || "")}…</div></td>
@@ -659,7 +776,8 @@ async function settingsView() {
            <td>${t.state === "active" ? `<button data-revoke="${t.id}" data-name="${esc(t.name)}">Revoke</button>` : ""}</td></tr>`).join("")}</tbody></table>` : '<p class="small muted">No tokens yet.</p>'}
         <form id="addtoken"><div class="row"><div class="field"><label>Token name</label><input type="text" name="name" maxlength="60" placeholder="Claude Desktop on dev-laptop-01" required></div>
           <div class="field narrow"><label>Expires</label><select name="days"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option><option value="">never</option></select></div></div>
-          <button type="submit">Create token</button></form></div>
+          <button type="submit">Create token</button></form>
+        <details id="agentguide" class="guide"><summary>How to connect an agent</summary><div id="guidebody"></div></details></div>
     </div></div>`);
   const msg = (html) => { $("#msg").innerHTML = html; window.scrollTo(0, 0); };
   $("#org", app).addEventListener("submit", async ev => {
@@ -710,6 +828,7 @@ async function settingsView() {
     try { await api("/users/" + b.dataset.unlock, { method: "PATCH", body: { unlock: true } }); settingsView(); }
     catch (e) { msg(errorBox(e.message)); }
   }));
+  renderAgentGuide(null);
   $("#addtoken", app).addEventListener("submit", async ev => {
     ev.preventDefault();
     const f = new FormData(ev.target);
@@ -718,8 +837,11 @@ async function settingsView() {
       await settingsView();
       const box = $("#newtoken");
       box.innerHTML = `<div class="ok-box"><b>Token created. Copy it now: it won't be shown again.</b>
-        <pre class="code" id="tokval"></pre><button type="button" id="tokcopy">Copy</button></div>`;
+        <pre class="code" id="tokval"></pre><button type="button" id="tokcopy">Copy</button>
+        <div class="help">The setup guide below now has this token filled in. Leaving this page clears it.</div></div>`;
       $("#tokval").textContent = r.token;
+      renderAgentGuide(r.token);
+      $("#agentguide").open = true;
       $("#tokcopy").addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(r.token); toast("Copied."); }
         catch { const sel = window.getSelection(); sel.selectAllChildren($("#tokval")); toast("Selected: press Ctrl+C to copy."); }
