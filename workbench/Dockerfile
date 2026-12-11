@@ -51,7 +51,7 @@ COPY workbench/rootfs/ /
 # (www-data) and the scheduler (pqcscan) must be able to read the code.
 RUN rm -rf /opt/pqc/*/examples /opt/pqc/*/__pycache__ \
  && chmod -R u=rwX,go=rX /opt/pqc /opt/pqc-workbench /etc/nginx /etc/s6-overlay \
- && chmod 755 /opt/pqc-workbench/api/api.py /opt/pqc-workbench/runner/*.py /opt/pqc-workbench/runner/start.sh \
+ && chmod 755 /opt/pqc-workbench/api/api.py /opt/pqc-workbench/api/mcp.py /opt/pqc-workbench/runner/*.py /opt/pqc-workbench/runner/start.sh \
           /etc/s6-overlay/s6-rc.d/*/run \
  && python3 -m compileall -q /opt/pqc /opt/pqc-workbench
 

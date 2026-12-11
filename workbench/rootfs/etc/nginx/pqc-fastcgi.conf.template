@@ -1,6 +1,6 @@
 fastcgi_pass unix:/run/fcgiwrap/fcgiwrap.sock;
 include /etc/nginx/fastcgi_params;
-fastcgi_param SCRIPT_FILENAME {{HOME}}/api/api.py;
+fastcgi_param SCRIPT_FILENAME {{HOME}}/api/$pqc_script;
 fastcgi_param PQC_DATA {{DATA}};
 fastcgi_param PQC_HOME {{HOME}};
 fastcgi_param PQC_TOOLS {{TOOLS}};

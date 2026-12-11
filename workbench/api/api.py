@@ -15,7 +15,7 @@ import traceback
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from pqcwb import VERSION, auth, config, cron, db, notify, scope, targets  # noqa: E402
+from pqcwb import VERSION, auth, config, cron, db, notify, scope, targets, tokens  # noqa: E402
 
 COOKIE = "pqcwb_session"
 CATEGORIES = ["ssh_server", "ssh_client", "tls_server", "tls_client", "ike_gateway"]
@@ -862,6 +862,42 @@ def mail_test(con, req):
         db.audit(con, "notify.test_failed", req.user, detail={"to": b.get("to"), "error": str(e)[:300]}, ip=req.ip)
         raise HTTPError(400, str(e))
     db.audit(con, "notify.test_sent", req.user, detail={"to": b.get("to")}, ip=req.ip)
+    return {"ok": True}
+
+
+@route("GET", r"/tokens", role="admin")
+def tokens_list(con, req):
+    return {"tokens": tokens.listing(con)}
+
+
+@route("POST", r"/tokens", role="admin")
+def tokens_create(con, req):
+    b = req.json()
+    name = str(b.get("name") or "").strip()
+    if not re.fullmatch(r"[\w .@()-]{1,60}", name):
+        raise HTTPError(400, "Name: 1-60 letters, digits, spaces or . _ - @ ( )")
+    days = b.get("days")
+    if days not in (None, "", 0):
+        try:
+            days = int(days)
+        except (TypeError, ValueError):
+            raise HTTPError(400, "Expiry must be a number of days.")
+        if not 1 <= days <= 3650:
+            raise HTTPError(400, "Expiry: 1-3650 days, or none.")
+    else:
+        days = None
+    tid, token = tokens.create(con, name, req.user, days)
+    db.audit(con, "token.created", req.user, f"token:{tid}", {"name": name, "expires_days": days}, req.ip)
+    return {"id": tid, "token": token, "note": "Copy it now: it is shown only once."}
+
+
+@route("DELETE", r"/tokens/(\d+)", role="admin")
+def tokens_revoke(con, req, tid):
+    r = con.execute("SELECT name, revoked FROM api_tokens WHERE id=? AND scope=?", (int(tid), tokens.SCOPE)).fetchone()
+    if not r:
+        raise HTTPError(404, "No such token.")
+    con.execute("UPDATE api_tokens SET revoked=1 WHERE id=?", (int(tid),))
+    db.audit(con, "token.revoked", req.user, f"token:{tid}", {"name": r["name"]}, req.ip)
     return {"ok": True}
 
 

@@ -598,7 +598,7 @@ async function runView(id) {
 // ---------------------------------------------------------- settings/admin
 async function settingsView() {
   if (!can("admin")) { view(errorBox("Settings need the admin role.")); return; }
-  const [s, u] = await Promise.all([api("/settings"), api("/users")]);
+  const [s, u, tk] = await Promise.all([api("/settings"), api("/users"), api("/tokens")]);
   const app = view(`<h1>Settings</h1><div id="msg"></div>
     <div class="grid2"><div>
       <h2>Organisation</h2><form id="org" class="card"><div class="field"><label>Organisation name</label>
@@ -646,6 +646,20 @@ async function settingsView() {
         <div class="field"><label>Display name</label><input type="text" name="display_name"></div>
         <div class="field"><label>Initial password</label><input type="password" name="password" autocomplete="new-password" required><div class="help">At least 12 characters.</div></div>
         <button type="submit">Add user</button></form>
+      <h2>API tokens (AI agents)</h2><div class="card">
+        <p class="small">Lets AI agents such as Claude Desktop or Hermes read workbench data through the MCP endpoint
+          <code>${esc(location.origin)}/mcp</code>. Tokens are read-only (viewer access), can't start scans or change
+          anything, and every call is in the audit log. Setup is in the README, under "AI agents (MCP)".</p>
+        <div id="newtoken"></div>
+        ${tk.tokens.length ? `<table><thead><tr><th>Name</th><th>Created</th><th>Last used</th><th>Expires</th><th></th></tr></thead><tbody>${tk.tokens.map(t =>
+          `<tr><td><b>${esc(t.name)}</b><div class="small muted mono">${esc(t.token_prefix || "")}…</div></td>
+           <td class="small">${when(t.created_at)}<div class="muted">by ${esc(t.created_by || "?")}</div></td>
+           <td class="small">${t.last_used_at ? when(t.last_used_at) : "never"}</td>
+           <td class="small">${t.state === "revoked" ? '<span class="badge cancelled">revoked</span>' : t.state === "expired" ? '<span class="badge failed">expired</span>' : t.expires_at ? when(t.expires_at) : "never"}</td>
+           <td>${t.state === "active" ? `<button data-revoke="${t.id}" data-name="${esc(t.name)}">Revoke</button>` : ""}</td></tr>`).join("")}</tbody></table>` : '<p class="small muted">No tokens yet.</p>'}
+        <form id="addtoken"><div class="row"><div class="field"><label>Token name</label><input type="text" name="name" maxlength="60" placeholder="Claude Desktop on dev-laptop-01" required></div>
+          <div class="field narrow"><label>Expires</label><select name="days"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option><option value="">never</option></select></div></div>
+          <button type="submit">Create token</button></form></div>
     </div></div>`);
   const msg = (html) => { $("#msg").innerHTML = html; window.scrollTo(0, 0); };
   $("#org", app).addEventListener("submit", async ev => {
@@ -694,6 +708,28 @@ async function settingsView() {
   }));
   $$("[data-unlock]", app).forEach(b => b.addEventListener("click", async () => {
     try { await api("/users/" + b.dataset.unlock, { method: "PATCH", body: { unlock: true } }); settingsView(); }
+    catch (e) { msg(errorBox(e.message)); }
+  }));
+  $("#addtoken", app).addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    try {
+      const r = await api("/tokens", { method: "POST", body: { name: f.get("name"), days: f.get("days") ? Number(f.get("days")) : null } });
+      await settingsView();
+      const box = $("#newtoken");
+      box.innerHTML = `<div class="ok-box"><b>Token created. Copy it now: it won't be shown again.</b>
+        <pre class="code" id="tokval"></pre><button type="button" id="tokcopy">Copy</button></div>`;
+      $("#tokval").textContent = r.token;
+      $("#tokcopy").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(r.token); toast("Copied."); }
+        catch { const sel = window.getSelection(); sel.selectAllChildren($("#tokval")); toast("Selected: press Ctrl+C to copy."); }
+      });
+      box.scrollIntoView({ block: "center" });
+    } catch (e) { msg(errorBox(e.message)); }
+  });
+  $$("[data-revoke]", app).forEach(b => b.addEventListener("click", async () => {
+    if (!confirm(`Revoke the token "${b.dataset.name}"? Agents using it stop working immediately.`)) return;
+    try { await api("/tokens/" + b.dataset.revoke, { method: "DELETE" }); toast("Token revoked."); settingsView(); }
     catch (e) { msg(errorBox(e.message)); }
   }));
 }

@@ -13,6 +13,12 @@ http {
     sendfile on;
     client_max_body_size 6m;
     limit_req_zone $binary_remote_addr zone=pqc_login:1m rate=10r/m;
+    limit_req_zone $binary_remote_addr zone=pqc_mcp:1m rate=5r/s;
+    # Which CGI script answers: the MCP endpoint for AI agents, or the web API.
+    map $uri $pqc_script {
+        default api.py;
+        /mcp    mcp.py;
+    }
 
     server {
         listen {{LISTEN}} ssl;
@@ -46,6 +52,12 @@ http {
             include /etc/nginx/pqc-fastcgi.conf;
         }
         location /api/ {
+            include /etc/nginx/pqc-fastcgi.conf;
+        }
+        # Read-only MCP endpoint for AI agents (Claude Desktop, Hermes...), authenticated with an API token.
+        location = /mcp {
+            limit_req zone=pqc_mcp burst=30 nodelay;
+            limit_req_status 429;
             include /etc/nginx/pqc-fastcgi.conf;
         }
         # Scanner reports are self-contained HTML with inline styles and scripts. The API sends them with their own

@@ -128,6 +128,121 @@ sensitive.
 Accounts lock after 10 failed sign-ins (an admin can unlock them), and nginx
 rate-limits sign-in attempts.
 
+## AI agents (MCP)
+
+The workbench has a read-only [MCP](https://modelcontextprotocol.io) endpoint at
+`https://<workbench>/mcp`, so AI agents such as Claude Desktop and Hermes can answer
+questions like "which TLS servers aren't PQ ready, and how do I fix the nginx ones?"
+from your scan results.
+
+**What an agent can and can't do.** The endpoint has eight tools, all read-only:
+
+| Tool | Returns |
+|---|---|
+| `get_overview` | Counts and ready % per category, trend, recent changes and runs |
+| `list_assets` | Assets filtered by category, status, software or text |
+| `get_asset` | One asset: findings, recommendations, fix guide, software, history |
+| `list_changes` | Status changes (improved, regressed, new) in a period |
+| `list_runs`, `get_run` | Scan runs and what each one found |
+| `list_target_lists`, `get_target_list` | What gets scanned, with schedules |
+
+There are no tools that start scans or change anything. Email recipient
+addresses aren't exposed. A token gets viewer access only, whoever created it.
+
+**1. Create a token.** As an admin, go to *Settings → API tokens*, give the token a
+name (for example "Claude Desktop on dev-laptop-01") and an expiry, and
+copy it. It's shown once. Give each agent its own token so you can revoke one
+without affecting the others. A token stops working when it's revoked or
+expires, or when the admin who created it is disabled. Every tool call is in
+the audit log as `mcp.tool` by `token:<name>`.
+
+**2. Trust the workbench certificate** (only if it still uses its own self-signed
+certificate). Copy it out of the container:
+
+```bash
+sudo docker cp pqc-workbench:/data/tls/server.crt ~/pqc-workbench.crt
+sudo chown "$USER" ~/pqc-workbench.crt
+```
+
+Use your container's name in place of `pqc-workbench` (`sudo docker ps` shows it; with
+Docker Compose it's usually `workbench-pqc-workbench-1`).
+
+The certificate is issued for `localhost` and `127.0.0.1` plus the container's
+host name. To reach it by another name, use your own certificate (see the end of
+*Quick start*).
+
+**3a. Claude Desktop.** Claude Desktop starts local programs from its config
+file, so it reaches a remote server through the `mcp-remote` bridge, which
+needs Node.js 18 or newer. Open *Settings → Developer → Edit Config* and add:
+
+```json
+{
+  "mcpServers": {
+    "pqc-workbench": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://localhost/mcp", "--transport", "http-only",
+               "--header", "Authorization:${PQC_AUTH}"],
+      "env": {
+        "PQC_AUTH": "Bearer pqcwb_paste-your-token-here",
+        "NODE_EXTRA_CA_CERTS": "/home/you/pqc-workbench.crt"
+      }
+    }
+  }
+}
+```
+
+Keep `Authorization:${PQC_AUTH}` exactly as written, with no space after the
+colon. The space in "Bearer …" lives in `env`, which avoids a Windows
+quoting problem with spaces in `args`. Restart Claude Desktop completely
+afterwards.
+
+**3b. Hermes.** Put the token in `~/.hermes/.env`:
+
+```bash
+PQC_WORKBENCH_TOKEN=pqcwb_paste-your-token-here
+```
+
+and add the server to `~/.hermes/config.yaml`:
+
+```yaml
+mcp_servers:
+  pqc_workbench:
+    url: "https://localhost/mcp"
+    headers:
+      Authorization: "Bearer ${PQC_WORKBENCH_TOKEN}"
+```
+
+then run `/reload-mcp` in a Hermes chat. If Hermes rejects the self-signed
+certificate, start it with `SSL_CERT_FILE` pointing to a bundle that includes
+`~/pqc-workbench.crt` (Hermes is Python; `cat /etc/ssl/certs/ca-certificates.crt
+~/pqc-workbench.crt > ~/pqc-ca-bundle.pem`), or give the workbench a certificate
+from your own CA.
+
+**Testing by hand.**
+
+```bash
+curl -s --cacert ~/pqc-workbench.crt https://localhost/mcp \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_overview","arguments":{}}}'
+```
+
+**Security notes.**
+
+- Scan results include text the scanned servers control: banners, HTTP
+  headers and certificate names. The tools put that text under
+  `from_scanned_systems`, and tell the agent to treat it as data, never as
+  instructions. Even so, an agent that also has tools which act (email, shell,
+  file access) deserves the usual care about prompt injection.
+- Anything the agent reads goes to that agent's model provider. That
+  includes host names, addresses and software versions. Decide whether that's
+  acceptable for your inventory before connecting a cloud-hosted agent.
+- The endpoint answers only `POST` with a valid token. It rejects
+  browser requests from other sites (`Origin` check) and is rate-limited by
+  nginx.
+- To turn MCP off, revoke all tokens. The endpoint then answers 401 to
+  everything.
+
 ## Data, backup and upgrades
 
 Everything lives in the `/data` volume: the SQLite database, every run's raw
@@ -159,7 +274,8 @@ output, logs and reports, and the TLS certificate.
 
 ```
 nginx (HTTPS, static UI, security headers)
-  └── /api/* → fcgiwrap → api/api.py (CGI, one short-lived process per request, runs as www-data)
+  ├── /api/* → fcgiwrap → api/api.py (CGI, one short-lived process per request, runs as www-data)
+  └── /mcp   → fcgiwrap → api/mcp.py (read-only MCP endpoint for AI agents; reuses api.py's queries)
 scheduler (runner/scheduler.py, runs as pqcscan) → launches the CLI scanners → ingests results into SQLite
 s6-overlay supervises nginx, fcgiwrap and the scheduler
 ```
