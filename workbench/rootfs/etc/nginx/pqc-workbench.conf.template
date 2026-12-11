@@ -46,6 +46,12 @@ http {
             try_files $uri $uri/ /index.html;
         }
 
+        # Discovery addresses (OAuth metadata and the like). MCP clients look here before connecting; without this
+        # they'd get the web UI's index.html and fail. A 404 tells them there's no OAuth: they use the token header.
+        location ^~ /.well-known/ {
+            default_type application/json;
+            return 404 '{"error":"not found"}';
+        }
         location = /api/login {
             limit_req zone=pqc_login burst=5 nodelay;
             limit_req_status 429;
